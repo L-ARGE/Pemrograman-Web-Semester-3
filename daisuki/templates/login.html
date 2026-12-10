@@ -1,0 +1,37 @@
+{% extends "base_auth.html" %}
+{% block judul %}Login{% endblock %}
+{% block footer %}LOGIN{% endblock %}
+
+{% block konten %}
+<div class="text-center mb-5">
+  <h1 class="display-3 fw-bold judul-besar">MASUK</h1>
+  <p class="text-secondary mt-3">Login berlaku untuk Penghuni dan Admin.</p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-5">
+    <form class="kartu-auth" method="POST" action="{{ url_for('login') }}" id="formLogin">
+      <h3 class="fw-bold mb-4">LOGIN</h3>
+
+      {% for kategori, isi in get_flashed_messages(with_categories=true) %}
+        <div class="alert alert-{{ kategori }} py-2 small">{{ isi }}</div>
+      {% endfor %}
+      {% if pesan_login %}
+        <div class="alert alert-{{ pesan_login[0] }} py-2 small">{{ pesan_login[1] }}</div>
+      {% endif %}
+
+      <label for="loginEmail">Email</label>
+      <input class="form-control mb-3" id="loginEmail" name="email" placeholder="nama@email.com" required>
+
+      <label for="loginPassword">Password</label>
+      <input class="form-control mb-3" id="loginPassword" type="password" name="password" placeholder="••••••••" required>
+
+      <button class="btn btn-aksen w-100 fw-bold py-2" type="submit">MASUK</button>
+      <p class="small text-secondary mt-3 mb-1">Setelah login, kamu diarahkan ke dashboard sesuai peran (Penghuni atau Admin).</p>
+      <p class="small mt-3 mb-0 text-center">
+        Belum punya akun? <a class="aksen fw-bold" href="{{ url_for('register') }}">Registrasi dulu</a>
+      </p>
+    </form>
+  </div>
+</div>
+{% endblock %}

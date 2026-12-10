@@ -1,0 +1,80 @@
+{% extends "base_auth.html" %}
+{% block judul %}Registrasi{% endblock %}
+{% block footer %}REGISTRASI{% endblock %}
+
+{% block konten %}
+<div class="text-center mb-5">
+  <h1 class="display-3 fw-bold judul-besar">DAFTAR</h1>
+  <p class="text-secondary mt-3">Registrasi hanya bisa dengan token dari pemilik kos.</p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+    <form class="kartu-auth" method="POST" action="{{ url_for('register') }}" id="formDaftar">
+      <h3 class="fw-bold mb-4">REGISTRASI PENGHUNI</h3>
+
+      {% if pesan_daftar %}
+        <div class="alert alert-{{ pesan_daftar[0] }} py-2 small">{{ pesan_daftar[1] }}</div>
+      {% endif %}
+
+      <div class="catatan-token mb-3">
+        <div class="fw-bold text-uppercase">Wajib pakai token</div>
+        <div class="small text-secondary">Token dikirim pemilik ke emailmu setelah pembayaran awal.</div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="regNama">Nama lengkap</label>
+          <input class="form-control" id="regNama" name="nama_lengkap" placeholder="Budi Santoso" value="{{ form.get('nama_lengkap', '') }}" required>
+        </div>
+        <div class="col-md-6">
+          <label for="regHp">Nomor HP</label>
+          <input class="form-control" id="regHp" name="no_hp" placeholder="0812-0000-0000" value="{{ form.get('no_hp', '') }}" required>
+        </div>
+        <div class="col-md-6">
+          <label for="regEmail">Email</label>
+          <input class="form-control" id="regEmail" type="email" name="email" placeholder="budi@email.com" value="{{ form.get('email', '') }}" required>
+        </div>
+        <div class="col-md-6">
+          <label for="regPassword">Password</label>
+          <input class="form-control" id="regPassword" type="password" name="password" placeholder="Minimal 8 karakter" minlength="8" required>
+        </div>
+        <div class="col-12">
+          <label for="regToken">Token registrasi</label>
+          <input class="form-control" id="regToken" name="token" placeholder="DAI-7F3A-92B1" value="{{ form.get('token', '') }}" required>
+        </div>
+        <div class="col-12">
+          <label for="regKamar">Kamar yang ditempati (hanya kamar kosong)</label>
+          <select class="form-select" id="regKamar" name="kamar" data-pilih="{{ form.get('kamar', '') }}" required>
+            <option value="">Pilih kamar</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <button class="btn btn-aksen w-100 fw-bold py-2" type="submit">DAFTAR SEKARANG</button>
+        </div>
+      </div>
+      <p class="small text-secondary mt-3 mb-1">Pendaftaran ditolak jika token salah, sudah dipakai, kedaluwarsa, tidak cocok dengan email atau kamar, atau kamar sudah terisi.</p>
+      <p class="small mt-3 mb-0 text-center">
+        Sudah punya akun? <a class="aksen fw-bold" href="{{ url_for('login') }}">Login</a>
+      </p>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script src="{{ url_for('static', filename='js/data.js') }}"></script>
+<script>
+  // Mengisi pilihan kamar (hanya yang kosong) dari data.js
+  const pilihKamar = document.getElementById("regKamar");
+  const kamarDipilih = pilihKamar.dataset.pilih;
+
+  kamar.filter(function (k) { return k.kosong; }).forEach(function (k) {
+    const opsi = document.createElement("option");
+    opsi.value = k.kode;
+    opsi.textContent = k.kode + " · Tipe " + k.tipe + " · Rp " + k.harga.toLocaleString("id-ID");
+    opsi.selected = (k.kode === kamarDipilih);
+    pilihKamar.appendChild(opsi);
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,92 @@
+:root {
+  --bg: #0b1220;
+  --bg2: #111a2c;
+  --aksen: #e8553a;
+  --garis: rgba(255, 255, 255, 0.15);
+}
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: #fff; font-family: "Roboto Condensed", sans-serif; }
+.aksen { color: var(--aksen); }
+.aksen-bg { background: var(--aksen) !important; }
+.btn-aksen { background: var(--aksen); color: #fff; border-radius: 0; border: 0; }
+.btn-aksen:hover { background: #cf4529; color: #fff; }
+.btn-outline-light { border-radius: 0; }
+
+/* Navbar */
+.navbar-kos { background: rgba(11, 18, 32, 0.85); backdrop-filter: blur(6px); border-bottom: 1px solid var(--garis); }
+.navbar-kos .nav-link { font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase; }
+.navbar-kos .nav-link.active { border-bottom: 2px solid var(--aksen); }
+
+/* Hero */
+.hero {
+  min-height: 100vh;
+  /* Ganti dengan foto kos: url('../img/hero.jpg') */
+  background: linear-gradient(to bottom, rgba(11,18,32,.3), var(--bg)),
+              linear-gradient(135deg, #2b3446, #4a3b32);
+  background-size: cover; background-position: center;
+}
+.judul-besar { line-height: 1; letter-spacing: 1px; }
+.kartu-hero { border: 1px solid var(--garis); background: rgba(11, 18, 32, 0.5); }
+.kartu-hero > div + div { border-left: 1px solid var(--garis); }
+.kartu-hero .aktif { border-bottom: 2px solid var(--aksen); }
+.link-kecil { color: #fff; font-size: .75rem; letter-spacing: 1px; text-decoration: none; border-bottom: 2px solid var(--aksen); padding-bottom: 2px; font-weight: 700; }
+.link-kecil.text-secondary { border-bottom-color: var(--garis); }
+
+/* Section umum */
+.section { padding: 80px 0; }
+.sub-judul { text-align: center; color: #9aa3b5; font-size: .8rem; margin-bottom: 4px; }
+.judul-section { text-align: center; font-weight: 700; }
+.kotak { display: inline-block; width: 10px; height: 10px; border: 1px solid #fff; margin-right: 4px; }
+#filterKamar .btn.active { text-decoration: underline; }
+
+/* Kartu kamar */
+.kartu-kamar {
+  position: relative; height: 190px; overflow: hidden;
+  background: linear-gradient(160deg, #3a4150, #1d2433);
+}
+.kartu-kamar .isi { position: absolute; bottom: 0; left: 0; right: 0; padding: 12px; text-align: center;
+  background: linear-gradient(to top, var(--bg), transparent); }
+.badge-status { position: absolute; top: 0; right: 0; font-size: .65rem; font-weight: 700; padding: 3px 10px; letter-spacing: 1px; }
+.badge-status.kosong { background: var(--aksen); }
+.badge-status.terisi { background: #2b3446; }
+
+/* Fasilitas */
+.border-kos { border: 1px solid var(--garis); }
+.sel-fasilitas { border: 1px solid var(--garis); margin: -0.5px; background: linear-gradient(var(--bg), var(--bg2)); }
+
+/* Tipe kamar */
+.kartu-tipe { background: var(--bg2); border: 1px solid var(--garis); }
+.kartu-tipe .foto { height: 160px; background: linear-gradient(135deg, #3a4150, #1d2433); }
+
+/* Cara daftar */
+.garis-atas { border-top: 1px solid var(--garis); }
+.nomor { font-size: 3rem; font-weight: 700; color: transparent; -webkit-text-stroke: 1px var(--aksen); }
+
+/* Registrasi */
+.bagian-daftar { background: linear-gradient(var(--bg), #1a2236); }
+.form-daftar { background: rgba(11, 18, 32, 0.9); border: 1px solid var(--garis); border-top: 3px solid var(--aksen); }
+.form-daftar .form-control, .form-daftar .form-select {
+  background: transparent; color: #fff; border-radius: 0; border-color: var(--garis);
+}
+.form-daftar .form-control::placeholder { color: #8892a6; }
+.form-daftar .form-select option { color: #000; }
+
+/* Footer */
+.footer-kos { border-top: 1px solid var(--garis); color: #9aa3b5; letter-spacing: 1px; }
+
+/* Halaman login + registrasi */
+.auth-bg {
+  padding-top: 110px;
+  background: linear-gradient(rgba(11,18,32,.9), rgba(11,18,32,.97)),
+              linear-gradient(135deg, #2b3446, #4a3b32);
+  background-attachment: fixed;
+}
+.kartu-auth { background: rgba(11, 18, 32, 0.92); border: 1px solid var(--garis); border-top: 2px solid var(--aksen); padding: 2rem; }
+.kartu-auth label { display: block; font-size: .7rem; letter-spacing: 1px; text-transform: uppercase; color: #9aa3b5; margin-bottom: .35rem; }
+.kartu-auth .form-control, .kartu-auth .form-select {
+  background-color: #0f1626; color: #fff; border-radius: 0; border-color: var(--garis); padding: .7rem .8rem;
+}
+.kartu-auth .form-control::placeholder { color: #6f7a90; }
+.kartu-auth .form-control:focus, .kartu-auth .form-select:focus { box-shadow: none; border-color: var(--aksen); }
+.kartu-auth .form-select option { background-color: #0f1626; color: #fff; }
+.catatan-token { border: 1px solid var(--garis); border-left: 3px solid var(--aksen); padding: .75rem 1rem; }
