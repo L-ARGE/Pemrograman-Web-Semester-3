@@ -1,18 +1,33 @@
+CREATE TABLE IF NOT EXISTS admin (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS kamar (
+    id SERIAL PRIMARY KEY,
+    nomor_kamar VARCHAR(10) NOT NULL UNIQUE,
+    harga INTEGER NOT NULL CHECK (harga > 0),
+    status VARCHAR(20) DEFAULT 'kosong',
+    fasilitas TEXT,
+    CHECK (status IN ('kosong', 'Terisi'))
+);
+
 CREATE TABLE IF NOT EXISTS pengguna (
     id SERIAL PRIMARY KEY,
     nama_lengkap VARCHAR(100) NOT NULL,
     username VARCHAR(50) NOT NULL UNIQUE,
     email VARCHAR(100) NOT NULL UNIQUE,
     password TEXT NOT NULL,
-	kamar_id INTEGER NOT NULL,
-	tanggal_mulai_huni DATE 
-    dibuat_pada TIMESTAMP DEFAULT NOW()	
-);
+    kamar_id INTEGER NOT NULL,
+    tanggal_mulai_huni DATE NOT NULL,
+    tanggal_jatuh_tempo DATE NOT NULL,
+    status_akun VARCHAR(20) DEFAULT 'aktif',
+    dibuat_pada TIMESTAMP DEFAULT NOW(),
 
-CREATE TABLE IF NOT EXISTS admin (
-    id SERIAL PRIMARY KEY,
-    username VARCHAR(100) NOT NULL UNIQUE,
-    password VARCHAR(100) NOT NULL
+    FOREIGN KEY (kamar_id)
+        REFERENCES kamar(id)
+        ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS keluhan (
@@ -21,7 +36,21 @@ CREATE TABLE IF NOT EXISTS keluhan (
     status VARCHAR(50) DEFAULT 'menunggu',
     foto1 VARCHAR(255),
     foto2 VARCHAR(255),
-    foto3 VARCHAR(255)
+    foto3 VARCHAR(255),
+    pengguna_id INTEGER NOT NULL,
+    judul VARCHAR(100),
+    kategori VARCHAR(50),
+    catatan_admin TEXT,
+    admin_id INTEGER,
+    dibuat_pada TIMESTAMP DEFAULT NOW(),
+    selesai_pada TIMESTAMP,
+
+    FOREIGN KEY (pengguna_id)
+        REFERENCES pengguna(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (admin_id)
+        REFERENCES admin(id)
 );
 
 CREATE TABLE IF NOT EXISTS pembayaran (
@@ -32,19 +61,49 @@ CREATE TABLE IF NOT EXISTS pembayaran (
     metode_pembayaran VARCHAR(50) NOT NULL,
     status VARCHAR(50) DEFAULT 'menunggu',
     bukti_pembayaran VARCHAR(255),
+    periode_bulan DATE,
+    alasan_penolakan TEXT,
+    admin_id INTEGER,
 
     FOREIGN KEY (pengguna_id)
         REFERENCES pengguna(id)
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (admin_id)
+        REFERENCES admin(id)
 );
 
-CREATE TABLE IF NOT EXISTS kamar (
+CREATE TABLE IF NOT EXISTS token_registrasi (
     id SERIAL PRIMARY KEY,
-    nomor_kamar VARCHAR(10) NOT NULL UNIQUE,
-    harga INTEGER NOT NULL CHECK (harga >0),
-    status VARCHAR(20) DEFAULT 'kosong',
-    fasilitas TEXT
+    token VARCHAR(255) NOT NULL UNIQUE,
+    email VARCHAR(100) NOT NULL,
+    kamar_id INTEGER NOT NULL,
+    admin_id INTEGER NOT NULL,
+    digunakan BOOLEAN DEFAULT FALSE,
+    dibuat_pada TIMESTAMP DEFAULT NOW(),
+    berlaku_sampai TIMESTAMP NOT NULL,
+    digunakan_pada TIMESTAMP,
 
-	CHECK (status IN('kosong', 'Terisi'))
-	
+    FOREIGN KEY (kamar_id)
+        REFERENCES kamar(id),
+
+    FOREIGN KEY (admin_id)
+        REFERENCES admin(id)
 );
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+AND table_type = 'BASE TABLE'
+ORDER BY table_name;
+CREATE UNIQUE INDEX IF NOT EXISTS pengguna_kamar_aktif
+ON pengguna(kamar_id)
+WHERE status_akun = 'aktif';
+
+CREATE INDEX IF NOT EXISTS idx_keluhan_pengguna
+ON keluhan(pengguna_id);
+
+CREATE INDEX IF NOT EXISTS idx_pembayaran_pengguna
+ON pembayaran(pengguna_id);
+
+CREATE INDEX IF NOT EXISTS idx_token_email
+ON token_registrasi(email);
