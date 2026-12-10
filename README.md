@@ -170,4 +170,4 @@ Pemrograman-Web-Semester-3/
 ├── database.py          # Fungsi koneksi ke database PostgreSQL
 ├── requirements.txt     # Daftar pustaka Python yang dibutuhkan
 ├── run.py               # File utama untuk menjalankan server Flask
-└── sql.sql              # Skema tabel dan relasi database PostgreSQL
+└── db_kost.sql              # Skema tabel dan relasi database PostgreSQL

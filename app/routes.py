@@ -8,11 +8,6 @@ from psycopg.rows import dict_row
 from app import app
 from database import get_db_connection
 
-
-app = Flask(__name__)
-app.secret_key = "perpustakaan-local-secret-key"
-
-
 def password_cocok(tersimpan, input_password):
     """Mendukung password ter-hash maupun password lama (plain text)."""
     if tersimpan.startswith(("scrypt:", "pbkdf2:")):
@@ -20,17 +15,16 @@ def password_cocok(tersimpan, input_password):
     return tersimpan == input_password
 
 
-def sudah_login():
-    return "user_id" in session
+# halaman utama
+@app.route("/")
+def index():
+    return render_template("index.html")
 
 
-
-#login
-@app.route("/", methods=["GET", "POST"])
+# login
+@app.route("/login", methods=["GET", "POST"])
 def login():
-
     if request.method == "POST":
-
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
@@ -184,4 +178,3 @@ def register():
                     flash("Registrasi gagal. Periksa koneksi database.", "danger")
 
     return render_template("register.html", form=form)
-
