@@ -1,0 +1,116 @@
+{% extends "layout_auth.html" %} {% block judul %}Registrasi{% endblock %} {%
+block footer %}REGISTRASI{% endblock %} {% block konten %}
+<div class="text-center mb-5">
+  <h1 class="display-3 fw-bold judul-besar">REGISTRASI</h1>
+  <p class="text-secondary mt-3">
+    Lengkapi data diri dan kode token dari Admin untuk aktivasi akun Penghuni.
+  </p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-5">
+    <form
+      class="kartu-auth"
+      method="POST"
+      action="{{ url_for('register') }}"
+      id="formRegister"
+    >
+      <h3 class="fw-bold mb-4">REGISTRASI</h3>
+
+      {% for kategori, isi in get_flashed_messages(with_categories=true) %}
+      <div class="alert alert-{{ kategori }} py-2 small">{{ isi }}</div>
+      {% endfor %}
+
+      <label for="regToken">Token Registrasi dari Admin</label>
+      <input
+        class="form-control mb-3"
+        id="regToken"
+        type="text"
+        name="token"
+        value="{{ form.get('token', '') if form else '' }}"
+        placeholder="Masukkan kode token"
+        required
+      />
+
+      <label for="regNama">Nama Lengkap</label>
+      <input
+        class="form-control mb-3"
+        id="regNama"
+        type="text"
+        name="nama_lengkap"
+        value="{{ form.get('nama_lengkap', '') if form else '' }}"
+        placeholder="Masukkan nama lengkap"
+        required
+      />
+
+      <label for="regUsername">Username</label>
+      <input
+        class="form-control mb-3"
+        id="regUsername"
+        type="text"
+        name="username"
+        value="{{ form.get('username', '') if form else '' }}"
+        placeholder="Buat username untuk login"
+        required
+      />
+
+      <label for="regNoHp">No. HP / WhatsApp</label>
+      <input
+        class="form-control mb-3"
+        id="regNoHp"
+        type="tel"
+        name="no_hp"
+        value="{{ form.get('no_hp', '') if form else '' }}"
+        placeholder="0812xxxxxxxx"
+        required
+      />
+
+      <label for="regEmail">Email</label>
+      <input
+        class="form-control mb-3"
+        id="regEmail"
+        type="email"
+        name="email"
+        value="{{ form.get('email', '') if form else '' }}"
+        placeholder="nama@email.com"
+        required
+      />
+
+      <label for="regPassword">Password</label>
+      <input
+        class="form-control mb-3"
+        id="regPassword"
+        type="password"
+        name="password"
+        minlength="8"
+        placeholder="Minimal 8 karakter"
+        required
+      />
+
+      <label for="regKonfirmasi">Konfirmasi Password</label>
+      <input
+        class="form-control mb-3"
+        id="regKonfirmasi"
+        type="password"
+        name="konfirmasi_password"
+        minlength="8"
+        placeholder="Ulangi password"
+        required
+      />
+
+      <button class="btn btn-aksen w-100 fw-bold py-2" type="submit">
+        DAFTAR
+      </button>
+
+      <p class="small text-secondary mt-3 mb-1">
+        Kamar akan otomatis terhubung sesuai data yang didaftarkan Admin pada
+        token.
+      </p>
+      <p class="small mt-3 mb-0 text-center">
+        Sudah punya akun?
+        <a class="aksen fw-bold" href="{{ url_for('login') }}">Login di sini</a>
+      </p>
+    </form>
+  </div>
+</div>
+{% endblock %}

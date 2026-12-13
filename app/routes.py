@@ -219,19 +219,25 @@ def register():
 
                         if not token_data:
                             flash("Kode token registrasi tidak ditemukan.", "danger")
-                            return render_template("registrasi_penghuni.html", form=form)
+                            return render_template("register.html", form=form)
 
                         if token_data["digunakan"]:
                             flash("Kode token registrasi sudah pernah digunakan.", "danger")
-                            return render_template("registrasi_penghuni.html", form=form)
+                            return render_template("register.html", form=form)
 
                         if token_data["berlaku_sampai"] < datetime.now():
                             flash("Kode token registrasi sudah kedaluwarsa.", "danger")
-                            return render_template("registrasi_penghuni.html", form=form)
+                            return render_template("register.html", form=form)
 
                         if token_data["email"].lower() != form["email"].lower():
                             flash("Email tidak sesuai dengan email yang terdaftar pada token.", "danger")
-                            return render_template("registrasi_penghuni.html", form=form)
+                            return render_template("register.html", form=form)
+
+                        cur.execute("SELECT status FROM kamar WHERE id = %s", (token_data["kamar_id"],))
+                        kamar_data = cur.fetchone()
+                        if not kamar_data or kamar_data["status"] != "kosong":
+                            flash("Kamar yang terhubung dengan token ini sudah terisi.", "danger")
+                            return render_template("register.html", form=form)
 
                         tanggal_mulai = date.today()
                         tanggal_jatuh_tempo = tanggal_mulai + timedelta(days=30)
@@ -286,7 +292,7 @@ def register():
                 else:
                     flash("Registrasi gagal. Periksa kembali data dan koneksi database.", "danger")
 
-    return render_template("registrasi_penghuni.html", form=form)
+    return render_template("register.html", form=form)
 
 
 # Dashboard Utama (Admin & Penghuni)

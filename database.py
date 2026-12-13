@@ -1,9 +1,10 @@
 import psycopg
 from config import Config
 
-def get_db_connection():
+
+def get_db_connection() -> psycopg.Connection:
     """Membuka koneksi ke database PostgreSQL."""
-    conn =  psycopg.connect(
+    conn = psycopg.connect(
         host=Config.DB_HOST,
         port=Config.DB_PORT,
         dbname=Config.DB_NAME,
