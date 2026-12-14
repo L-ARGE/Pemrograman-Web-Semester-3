@@ -1,3 +1,4 @@
+import secrets
 from datetime import date, datetime, timedelta
 from flask import (
     render_template, request, redirect,
@@ -347,6 +348,210 @@ def dashboard():
         flash("Gagal memuat data dashboard.", "danger")
         return render_template("dashboard.html")
 
+#Admin
+def hanya_admin():
+    if session.get("role") != "admin":
+        flash("Akses ditolak. Halaman ini khusus Admin.", "danger")
+        return False
+    return True
+
+#Kelola data & Status Kamar
+@app.route("/admin/kamar", methods=["GET", "POST"])
+@login_required
+def admin_kamar():
+    if not hanya_admin():
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        nomor_kamar = request.form.get("nomor_kamar", "").strip().upper()
+        harga = request.form.get("harga", "").strip()
+
+        if not nomor_kamar or not harga:
+            flash("Nomor kamar dan harga sewa wajib diisi.", "danger")
+        elif not harga.isdigit() or int(harga) <= 0:
+            flash("Harga sewa harus berupa angka positif.", "danger")
+        else:
+            try:
+                with get_db_connection() as connection:
+                    with connection.cursor() as cur:
+                        cur.execute(
+                            """
+                            INSERT INTO kamar (nomor_kamar, harga, status)
+                            VALUES (%s, %s, 'kosong')
+                            """,
+                            (nomor_kamar, int(harga)),
+                        )
+                flash(f"Kamar {nomor_kamar} berhasil ditambahkan.", "success")
+                return redirect(url_for("admin_kamar"))
+            except Exception as e:
+                app.logger.exception("Kesalahan saat menambahkan kamar")
+                if getattr(e, "sqlstate", None) == "23505":
+                    flash(f"Kamar {nomor_kamar} sudah ada.", "danger")
+                else:
+                    flash("Gagal menambahkan kamar.", "danger")
+
+    daftar_kamar = []
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    SELECT k.id, k.nomor_kamar, k.harga, k.status,
+                        p.nama_lengkap AS nama_penghuni
+                    FROM kamar k
+                    LEFT JOIN pengguna p
+                        ON p.kamar_id = k.id AND p.status_akun = 'aktif'
+                    ORDER BY k.nomor_kamar ASC
+                    """
+                )
+                daftar_kamar = cur.fetchall()
+    except Exception:
+        app.logger.exception("Kesalahan saat memuat daftar kamar")
+        flash("Gagal memuat data kamar.", "danger")
+
+    return render_template("admin_kamar.html", daftar_kamar=daftar_kamar)
+
+@app.route("/admin/kamar/<int:kamar_id>/status", methods=["POST"])
+@login_required
+def ubah_status_kamar(kamar_id):
+    if not hanya_admin():
+        return redirect(url_for("dashboard"))
+
+    status_baru = request.form.get("status", "").strip()
+    if status_baru not in ("kosong", "terisi"):
+        flash("Status kamar tidak valid.", "danger")
+        return redirect(url_for("admin_kamar"))
+
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                if status_baru == "kosong":
+                    cur.execute(
+                        """
+                        SELECT id FROM pengguna
+                        WHERE kamar_id = %s AND status_akun = 'aktif'
+                        """,
+                        (kamar_id,),
+                    )
+                    if cur.fetchone():
+                        flash(
+                            "Kamar masih ditempati penghuni aktif. Nonaktifkan akun penghuni terlebih dahulu.",
+                            "warning",
+                        )
+                        return redirect(url_for("admin_kamar"))
+
+                cur.execute(
+                    "UPDATE kamar SET status = %s WHERE id = %s",
+                    (status_baru, kamar_id),
+                )
+        flash("Status kamar berhasil diperbarui.", "success")
+    except Exception:
+        app.logger.exception("Kesalahan saat mengubah status kamar")
+        flash("Gagal memperbarui status kamar.", "danger")
+
+    return redirect(url_for("admin_kamar"))
+
+#Membuat & Kelola Token Registrasi
+@app.route("/admin/token", methods=["GET", "POST"])
+@login_required
+def admin_token():
+    if not hanya_admin():
+        return redirect(url_for("dashboard"))
+
+    token_baru = None
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        kamar_id = request.form.get("kamar_id", "").strip()
+        durasi_jam = request.form.get("durasi_jam", "24").strip()
+
+        if not email or not kamar_id or not kamar_id.isdigit():
+            flash("Email calon penghuni dan pilihan kamar kosong wajib diisi.", "danger")
+        else:
+            try:
+                jam = max(1, int(durasi_jam)) if durasi_jam.isdigit() else 24
+                kode_token = f"KOS-{secrets.token_hex(4).upper()}"
+                berlaku_sampai = datetime.now() + timedelta(hours=jam)
+
+                with get_db_connection() as connection:
+                    with connection.cursor(row_factory=dict_row) as cur:
+                        cur.execute(
+                            "SELECT id, nomor_kamar, status FROM kamar WHERE id = %s",
+                            (int(kamar_id),)
+                        )
+                        kamar = cur.fetchone()
+
+                        cur.execute(
+                            """
+                            SELECT id FROM token_registrasi
+                            WHERE kamar_id = %s AND digunakan = FALSE AND berlaku_sampai > NOW()
+                            """,
+                            (int(kamar_id),),
+                        )
+                        token_aktif = cur.fetchone()
+
+                        if not kamar or kamar["status"] != "kosong":
+                            flash("Kamar tidak ditemukan atau sudah terisi.", "danger")
+                        elif token_aktif:
+                            flash(f"Kamar {kamar['nomor_kamar']} masih memiliki token aktif yang belum digunakan.", "warning")
+                        else:
+                            cur.execute(
+                                """
+                                INSERT INTO token_registrasi (
+                                    token, email, kamar_id, digunakan, berlaku_sampai
+                                )
+                                VALUES (%s, %s, %s, FALSE, %s)
+                                """,
+                                (kode_token, email, kamar["id"], berlaku_sampai),
+                            )
+                            token_baru = {
+                                "kode": kode_token,
+                                "email": email,
+                                "nomor_kamar": kamar["nomor_kamar"],
+                                "berlaku_sampai": berlaku_sampai.strftime("%d-%m-%Y %H:%M"),
+                            }
+                            flash("Token registrasi berhasil dibuat.", "success")
+            except Exception:
+                app.logger.exception("Kesalahan saat membuat token")
+                flash("Gagal menerbitkan token registrasi.", "danger")
+
+    kamar_kosong = []
+    riwayat_token = []
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    SELECT id, nomor_kamar, harga
+                    FROM kamar
+                    WHERE status = 'kosong'
+                    ORDER BY nomor_kamar ASC
+                    """
+                )
+                kamar_kosong = cur.fetchall()
+
+                cur.execute(
+                    """
+                    SELECT t.id, t.token, t.email, t.digunakan, t.berlaku_sampai,
+                        k.nomor_kamar
+                    FROM token_registrasi t
+                    JOIN kamar k ON t.kamar_id = k.id
+                    ORDER BY t.id DESC
+                    LIMIT 20
+                    """
+                )
+                riwayat_token = cur.fetchall()
+    except Exception:
+        app.logger.exception("Kesalahan saat memuat data token")
+        flash("Gagal memuat data token dan kamar.", "danger")
+
+    return render_template(
+        "admin_token.html",
+        kamar_kosong=kamar_kosong,
+        riwayat_token=riwayat_token,
+        token_baru=token_baru,
+        waktu_sekarang=datetime.now(),
+    )
 
 # Logout
 @app.route("/logout")
