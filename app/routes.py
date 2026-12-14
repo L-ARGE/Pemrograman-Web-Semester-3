@@ -1,3 +1,5 @@
+import os
+import uuid
 import secrets
 from datetime import date, datetime, timedelta
 from flask import (
@@ -8,8 +10,21 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from psycopg.rows import dict_row
 from app import app
 from app.decorators import login_required
-from app.utils import cek_pengingat_jatuh_tempo
+from app.utils import (
+    cek_pengingat_jatuh_tempo,
+    simpan_gambar_valid,
+    hapus_file_upload,
+    simpan_gambar_upload,
+    hapus_gambar_upload,
+    perbarui_status_terlambat,
+)
 from database import get_db_connection
+
+TRANSISI_STATUS_KELUHAN = {
+    "belum_diperbaiki": {"belum_diperbaiki", "proses"},
+    "proses": {"proses", "selesai"},
+    "selesai": {"selesai"},
+}
 
 
 def password_cocok(tersimpan, input_password):
@@ -22,7 +37,28 @@ def password_cocok(tersimpan, input_password):
 # Halaman depan publik
 @app.route("/")
 def index():
-    return render_template("beranda.html")
+    daftar_kamar = []
+    nomor_wa = app.config.get("NOMOR_WA_ADMIN", "6281234567890")
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    SELECT id, nomor_kamar, harga::int AS harga, status
+                    FROM kamar
+                    ORDER BY nomor_kamar ASC
+                    """
+                )
+                daftar_kamar = cur.fetchall()
+    except Exception:
+        app.logger.exception("Kesalahan saat memuat daftar kamar publik")
+        flash("Gagal memuat ketersediaan kamar.", "danger")
+
+    return render_template(
+        "beranda.html",
+        daftar_kamar=daftar_kamar,
+        nomor_wa=nomor_wa
+    )
 
 
 # Login Admin dan Penghuni
@@ -303,6 +339,8 @@ def dashboard():
     try:
         with get_db_connection() as connection:
             with connection.cursor(row_factory=dict_row) as cur:
+                perbarui_status_terlambat(cur)
+
                 if session.get("role") == "admin":
                     cur.execute("SELECT COUNT(*) AS total FROM kamar WHERE status = 'kosong'")
                     total_kosong = cur.fetchone()["total"]
@@ -316,17 +354,39 @@ def dashboard():
                     cur.execute("SELECT COUNT(*) AS total FROM keluhan WHERE status = 'belum_diperbaiki'")
                     keluhan_baru = cur.fetchone()["total"]
 
+                    cur.execute(
+                        """
+                        SELECT COUNT(*) AS total
+                        FROM keluhan
+                        WHERE status IN ('belum_diperbaiki', 'proses')
+                        """
+                    )
+                    keluhan_aktif = cur.fetchone()["total"]
+
+                    cur.execute(
+                        """
+                        SELECT COUNT(*) AS total
+                        FROM pengguna
+                        WHERE status_akun = 'pengajuan_keluar'
+                        """
+                    )
+                    pengajuan_keluar = cur.fetchone()["total"]
+
                     return render_template(
                         "dashboard.html",
                         total_kosong=total_kosong,
                         total_terisi=total_terisi,
                         bayar_pending=bayar_pending,
                         keluhan_baru=keluhan_baru,
+                        keluhan_aktif=keluhan_aktif,
+                        pengajuan_keluar=pengajuan_keluar,
                     )
 
                 cur.execute(
                     """
-                    SELECT k.nomor_kamar, k.harga, p.tanggal_jatuh_tempo, p.status_akun
+                    SELECT k.nomor_kamar, k.harga, k.fasilitas,
+                           p.tanggal_mulai_huni, p.tanggal_jatuh_tempo,
+                           p.status_akun, p.alasan_keluar
                     FROM pengguna p
                     JOIN kamar k ON p.kamar_id = k.id
                     WHERE p.id = %s
@@ -338,15 +398,52 @@ def dashboard():
                 if info_hunian:
                     pengingat = cek_pengingat_jatuh_tempo(info_hunian["tanggal_jatuh_tempo"])
 
+                cur.execute(
+                    """
+                    SELECT id, jumlah, tanggal_pembayaran, metode_pembayaran,
+                           status, periode_bulan, alasan_penolakan
+                    FROM pembayaran
+                    WHERE pengguna_id = %s
+                    ORDER BY id DESC
+                    LIMIT 1
+                    """,
+                    (session["user_id"],),
+                )
+                pembayaran_terakhir = cur.fetchone()
+
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS total
+                    FROM keluhan
+                    WHERE pengguna_id = %s
+                      AND status IN ('belum_diperbaiki', 'proses')
+                    """,
+                    (session["user_id"],),
+                )
+                keluhan_aktif = cur.fetchone()["total"]
+
                 return render_template(
                     "dashboard.html",
                     info_hunian=info_hunian,
                     pengingat=pengingat,
+                    pembayaran_terakhir=pembayaran_terakhir,
+                    keluhan_aktif=keluhan_aktif,
                 )
     except Exception:
         app.logger.exception("Kesalahan saat memuat dashboard")
         flash("Gagal memuat data dashboard.", "danger")
-        return render_template("dashboard.html")
+        return render_template(
+            "dashboard.html",
+            total_kosong=0,
+            total_terisi=0,
+            bayar_pending=0,
+            keluhan_baru=0,
+            keluhan_aktif=0,
+            pengajuan_keluar=0,
+            info_hunian=None,
+            pengingat=None,
+            pembayaran_terakhir=None,
+        )
 
 #Admin
 def hanya_admin():
@@ -477,7 +574,7 @@ def admin_token():
                     with connection.cursor(row_factory=dict_row) as cur:
                         cur.execute(
                             "SELECT id, nomor_kamar, status FROM kamar WHERE id = %s",
-                            (int(kamar_id),)
+                            (int(kamar_id),),
                         )
                         kamar = cur.fetchone()
 
@@ -498,11 +595,11 @@ def admin_token():
                             cur.execute(
                                 """
                                 INSERT INTO token_registrasi (
-                                    token, email, kamar_id, digunakan, berlaku_sampai
+                                    token, email, kamar_id, admin_id, digunakan, berlaku_sampai
                                 )
-                                VALUES (%s, %s, %s, FALSE, %s)
+                                VALUES (%s, %s, %s, %s, FALSE, %s)
                                 """,
-                                (kode_token, email, kamar["id"], berlaku_sampai),
+                                (kode_token, email, kamar["id"], session["user_id"], berlaku_sampai),
                             )
                             token_baru = {
                                 "kode": kode_token,
@@ -552,6 +649,609 @@ def admin_token():
         token_baru=token_baru,
         waktu_sekarang=datetime.now(),
     )
+
+#Membuat dan Pantau Keluhan Penghuni
+@app.route("/keluhan", methods=["GET", "POST"])
+@login_required
+def keluhan_penghuni():
+    if session.get("role") != "user":
+        flash("Halaman ini khusus penghuni kos.", "danger")
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        judul = request.form.get("judul", "").strip()
+        kategori = request.form.get("kategori", "").strip()
+        isi_keluhan = request.form.get("isi_keluhan", "").strip()
+        daftar_file = request.files.getlist("foto")
+
+        if not judul or not isi_keluhan:
+            flash("Judul dan isi keluhan wajib diisi.", "danger")
+        elif len(judul) > 100:
+            flash("Judul keluhan maksimal 100 karakter.", "danger")
+        elif len(isi_keluhan) > 255:
+            flash("Isi keluhan maksimal 255 karakter.", "danger")
+        else:
+            folder_upload = os.path.join(app.root_path, "static", "uploads", "keluhan")
+            nama_foto, pesan_error_file = simpan_gambar_valid(daftar_file, folder_upload, max_files=3)
+
+            if pesan_error_file:
+                flash(pesan_error_file, "danger")
+            else:
+                foto1 = nama_foto[0]
+                foto2 = nama_foto[1] if len(nama_foto) > 1 else None
+                foto3 = nama_foto[2] if len(nama_foto) > 2 else None
+
+                try:
+                    with get_db_connection() as connection:
+                        with connection.cursor() as cur:
+                            cur.execute(
+                                """
+                                INSERT INTO keluhan (
+                                    pengguna_id, judul, kategori, isi_keluhan,
+                                    foto1, foto2, foto3, status
+                                )
+                                VALUES (%s, %s, %s, %s, %s, %s, %s, 'belum_diperbaiki')
+                                """,
+                                (
+                                    session["user_id"],
+                                    judul,
+                                    kategori or None,
+                                    isi_keluhan,
+                                    foto1,
+                                    foto2,
+                                    foto3,
+                                ),
+                            )
+
+                    flash("Laporan keluhan berhasil dikirim.", "success")
+                    return redirect(url_for("keluhan_penghuni"))
+                except Exception:
+                    hapus_file_upload(nama_foto, folder_upload)
+                    app.logger.exception("Kesalahan saat menyimpan keluhan penghuni")
+                    flash("Gagal mengirim laporan keluhan.", "danger")
+
+    daftar_keluhan = []
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    SELECT id, judul, kategori, isi_keluhan, status,
+                           foto1, foto2, foto3, catatan_admin,
+                           dibuat_pada, selesai_pada
+                    FROM keluhan
+                    WHERE pengguna_id = %s
+                    ORDER BY id DESC
+                    """,
+                    (session["user_id"],),
+                )
+                daftar_keluhan = cur.fetchall()
+    except Exception:
+        app.logger.exception("Kesalahan saat memuat daftar keluhan penghuni")
+        flash("Gagal memuat riwayat keluhan.", "danger")
+
+    return render_template("keluhan.html", daftar_keluhan=daftar_keluhan)
+
+
+# F-ADM-04: Kelola Keluhan Penghuni oleh Admin
+@app.route("/admin/keluhan", methods=["GET"])
+@login_required
+def admin_keluhan():
+    if not hanya_admin():
+        return redirect(url_for("dashboard"))
+
+    daftar_keluhan = []
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    SELECT kl.id, kl.judul, kl.kategori, kl.isi_keluhan, kl.status,
+                           kl.foto1, kl.foto2, kl.foto3, kl.catatan_admin,
+                           kl.dibuat_pada, kl.selesai_pada,
+                           p.nama_lengkap AS nama_penghuni,
+                           km.nomor_kamar
+                    FROM keluhan kl
+                    JOIN pengguna p ON kl.pengguna_id = p.id
+                    JOIN kamar km ON p.kamar_id = km.id
+                    ORDER BY
+                        CASE kl.status
+                            WHEN 'belum_diperbaiki' THEN 1
+                            WHEN 'proses' THEN 2
+                            ELSE 3
+                        END,
+                        kl.id DESC
+                    """
+                )
+                daftar_keluhan = cur.fetchall()
+    except Exception:
+        app.logger.exception("Kesalahan saat memuat keluhan admin")
+        flash("Gagal memuat data keluhan.", "danger")
+
+    return render_template("admin_keluhan.html", daftar_keluhan=daftar_keluhan)
+
+
+@app.route("/admin/keluhan/<int:keluhan_id>/update", methods=["POST"])
+@login_required
+def update_keluhan_admin(keluhan_id):
+    if not hanya_admin():
+        return redirect(url_for("dashboard"))
+
+    status_baru = request.form.get("status", "").strip()
+    catatan_admin = request.form.get("catatan_admin", "").strip()
+
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT status FROM keluhan WHERE id = %s",
+                    (keluhan_id,),
+                )
+                keluhan = cur.fetchone()
+
+                if not keluhan:
+                    flash("Data keluhan tidak ditemukan.", "danger")
+                    return redirect(url_for("admin_keluhan"))
+
+                status_lama = keluhan["status"]
+                status_diizinkan = TRANSISI_STATUS_KELUHAN.get(status_lama, set())
+
+                if status_baru not in status_diizinkan:
+                    flash(
+                        "Perubahan status tidak valid. Urutan wajib dari Belum Diperbaiki -> Proses -> Selesai.",
+                        "warning",
+                    )
+                    return redirect(url_for("admin_keluhan"))
+
+                cur.execute(
+                    """
+                    UPDATE keluhan
+                    SET status = %s,
+                        catatan_admin = %s,
+                        admin_id = %s,
+                        selesai_pada = CASE WHEN %s = 'selesai' THEN NOW() ELSE selesai_pada END
+                    WHERE id = %s
+                    """,
+                    (status_baru, catatan_admin or None, session["user_id"], status_baru, keluhan_id),
+                )
+        flash("Status dan catatan keluhan berhasil diperbarui.", "success")
+    except Exception:
+        app.logger.exception("Kesalahan saat memperbarui keluhan")
+        flash("Gagal memperbarui data keluhan.", "danger")
+
+    return redirect(url_for("admin_keluhan"))
+
+# F-USR-07, F-USR-08, F-USR-09: Pembayaran & Riwayat Penghuni
+@app.route("/pembayaran", methods=["GET", "POST"])
+@login_required
+def pembayaran_penghuni():
+    if session.get("role") != "user":
+        flash("Halaman ini khusus penghuni kos.", "danger")
+        return redirect(url_for("dashboard"))
+
+    folder_bukti = os.path.join(app.root_path, "static", "uploads", "pembayaran")
+
+    if request.method == "POST":
+        periode_bulan = request.form.get("periode_bulan", "").strip()
+        bukti_file = request.files.get("bukti_pembayaran")
+
+        if not periode_bulan:
+            flash("Periode bulan pembayaran wajib dipilih.", "danger")
+            return redirect(url_for("pembayaran_penghuni"))
+
+        nama_bukti, error_upload = simpan_gambar_upload(bukti_file, folder_bukti)
+        if error_upload:
+            flash(error_upload, "danger")
+            return redirect(url_for("pembayaran_penghuni"))
+
+        try:
+            tanggal_periode = datetime.strptime(periode_bulan + "-01", "%Y-%m-%d").date()
+
+            with get_db_connection() as connection:
+                with connection.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        """
+                        SELECT p.id, k.harga
+                        FROM pengguna p
+                        JOIN kamar k ON p.kamar_id = k.id
+                        WHERE p.id = %s
+                        """,
+                        (session["user_id"],),
+                    )
+                    data_penghuni = cur.fetchone()
+                    if not data_penghuni:
+                        hapus_gambar_upload(folder_bukti, nama_bukti)
+                        flash("Data hunian tidak ditemukan.", "danger")
+                        return redirect(url_for("pembayaran_penghuni"))
+
+                    cur.execute(
+                        """
+                        SELECT id FROM pembayaran
+                        WHERE pengguna_id = %s
+                          AND periode_bulan = %s
+                          AND status IN ('menunggu_verifikasi', 'lunas')
+                        """,
+                        (session["user_id"], tanggal_periode),
+                    )
+                    if cur.fetchone():
+                        hapus_gambar_upload(folder_bukti, nama_bukti)
+                        flash("Pembayaran untuk periode tersebut sudah diajukan atau lunas.", "warning")
+                        return redirect(url_for("pembayaran_penghuni"))
+
+                    cur.execute(
+                        """
+                        INSERT INTO pembayaran (
+                            pengguna_id, jumlah, metode_pembayaran,
+                            status, bukti_pembayaran, periode_bulan
+                        )
+                        VALUES (%s, %s, 'transfer', 'menunggu_verifikasi', %s, %s)
+                        """,
+                        (
+                            session["user_id"],
+                            data_penghuni["harga"],
+                            nama_bukti,
+                            tanggal_periode,
+                        ),
+                    )
+
+            flash("Bukti pembayaran berhasil diunggah dan menunggu verifikasi Admin.", "success")
+            return redirect(url_for("pembayaran_penghuni"))
+        except ValueError:
+            hapus_gambar_upload(folder_bukti, nama_bukti)
+            flash("Format periode bulan tidak valid.", "danger")
+        except Exception:
+            hapus_gambar_upload(folder_bukti, nama_bukti)
+            app.logger.exception("Kesalahan saat mengunggah bukti pembayaran")
+            flash("Gagal menyimpan data pembayaran.", "danger")
+
+    info_tagihan = None
+    riwayat_pembayaran = []
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                perbarui_status_terlambat(cur)
+
+                cur.execute(
+                    """
+                    SELECT p.tanggal_jatuh_tempo, k.nomor_kamar, k.harga
+                    FROM pengguna p
+                    JOIN kamar k ON p.kamar_id = k.id
+                    WHERE p.id = %s
+                    """,
+                    (session["user_id"],),
+                )
+                info_tagihan = cur.fetchone()
+
+                cur.execute(
+                    """
+                    SELECT id, jumlah, tanggal_pembayaran, metode_pembayaran,
+                           status, bukti_pembayaran, periode_bulan, alasan_penolakan
+                    FROM pembayaran
+                    WHERE pengguna_id = %s
+                    ORDER BY id DESC
+                    """,
+                    (session["user_id"],),
+                )
+                riwayat_pembayaran = cur.fetchall()
+    except Exception:
+        app.logger.exception("Kesalahan saat memuat riwayat pembayaran")
+        flash("Gagal memuat data pembayaran.", "danger")
+
+    return render_template(
+        "pembayaran.html",
+        info_tagihan=info_tagihan,
+        riwayat_pembayaran=riwayat_pembayaran,
+    )
+
+
+# F-ADM-05 & F-ADM-06: Verifikasi Pembayaran & Catat Tunai oleh Admin
+@app.route("/admin/pembayaran", methods=["GET"])
+@login_required
+def admin_pembayaran():
+    if not hanya_admin():
+        return redirect(url_for("dashboard"))
+
+    daftar_pembayaran = []
+    penghuni_aktif = []
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                perbarui_status_terlambat(cur)
+
+                cur.execute(
+                    """
+                    SELECT pb.id, pb.jumlah, pb.tanggal_pembayaran, pb.metode_pembayaran,
+                           pb.status, pb.bukti_pembayaran, pb.periode_bulan, pb.alasan_penolakan,
+                           pg.nama_lengkap AS nama_penghuni,
+                           km.nomor_kamar
+                    FROM pembayaran pb
+                    JOIN pengguna pg ON pb.pengguna_id = pg.id
+                    JOIN kamar km ON pg.kamar_id = km.id
+                    ORDER BY
+                        CASE pb.status
+                            WHEN 'menunggu_verifikasi' THEN 1
+                            WHEN 'terlambat' THEN 2
+                            WHEN 'ditolak' THEN 3
+                            ELSE 4
+                        END,
+                        pb.id DESC
+                    """
+                )
+                daftar_pembayaran = cur.fetchall()
+
+                cur.execute(
+                    """
+                    SELECT pg.id, pg.nama_lengkap, km.nomor_kamar, km.harga
+                    FROM pengguna pg
+                    JOIN kamar km ON pg.kamar_id = km.id
+                    WHERE pg.status_akun IN ('aktif', 'pengajuan_keluar')
+                    ORDER BY km.nomor_kamar ASC
+                    """
+                )
+                penghuni_aktif = cur.fetchall()
+    except Exception:
+        app.logger.exception("Kesalahan saat memuat pembayaran admin")
+        flash("Gagal memuat data pembayaran.", "danger")
+
+    return render_template(
+        "admin_pembayaran.html",
+        daftar_pembayaran=daftar_pembayaran,
+        penghuni_aktif=penghuni_aktif,
+    )
+
+@app.route("/admin/pembayaran/<int:pembayaran_id>/verifikasi", methods=["POST"])
+@login_required
+def verifikasi_pembayaran(pembayaran_id):
+    if not hanya_admin():
+        return redirect(url_for("dashboard"))
+
+    aksi = request.form.get("aksi", "").strip()
+    alasan_penolakan = request.form.get("alasan_penolakan", "").strip()
+
+    if aksi not in ("setujui", "tolak"):
+        flash("Aksi verifikasi tidak valid.", "danger")
+        return redirect(url_for("admin_pembayaran"))
+
+    if aksi == "tolak" and not alasan_penolakan:
+        flash("Alasan penolakan wajib diisi agar penghuni dapat mengunggah ulang.", "warning")
+        return redirect(url_for("admin_pembayaran"))
+
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    SELECT id, pengguna_id, status
+                    FROM pembayaran
+                    WHERE id = %s
+                    """,
+                    (pembayaran_id,),
+                )
+                pembayaran = cur.fetchone()
+
+                if not pembayaran:
+                    flash("Data pembayaran tidak ditemukan.", "danger")
+                    return redirect(url_for("admin_pembayaran"))
+
+                if pembayaran["status"] == "lunas":
+                    flash("Pembayaran ini sudah berstatus lunas.", "info")
+                    return redirect(url_for("admin_pembayaran"))
+
+                if aksi == "setujui":
+                    cur.execute(
+                        """
+                        UPDATE pembayaran
+                        SET status = 'lunas',
+                            alasan_penolakan = NULL,
+                            admin_id = %s
+                        WHERE id = %s
+                        """,
+                        (session["user_id"], pembayaran_id),
+                    )
+                    cur.execute(
+                        """
+                        UPDATE pengguna
+                        SET tanggal_jatuh_tempo = tanggal_jatuh_tempo + INTERVAL '30 days'
+                        WHERE id = %s
+                        """,
+                        (pembayaran["pengguna_id"],),
+                    )
+                    flash("Pembayaran disetujui menjadi Lunas dan jatuh tempo diperpanjang 30 hari.", "success")
+                else:
+                    cur.execute(
+                        """
+                        UPDATE pembayaran
+                        SET status = 'ditolak',
+                            alasan_penolakan = %s,
+                            admin_id = %s
+                        WHERE id = %s
+                        """,
+                        (alasan_penolakan, session["user_id"], pembayaran_id),
+                    )
+                    flash("Bukti pembayaran ditolak beserta catatan alasan.", "warning")
+    except Exception:
+        app.logger.exception("Kesalahan saat verifikasi pembayaran")
+        flash("Gagal memproses verifikasi pembayaran.", "danger")
+
+    return redirect(url_for("admin_pembayaran"))
+
+@app.route("/admin/pembayaran/tunai", methods=["POST"])
+@login_required
+def catat_pembayaran_tunai():
+    if not hanya_admin():
+        return redirect(url_for("dashboard"))
+
+    pengguna_id = request.form.get("pengguna_id", "").strip()
+    periode_bulan = request.form.get("periode_bulan", "").strip()
+
+    if not pengguna_id.isdigit() or not periode_bulan:
+        flash("Penghuni dan periode bulan wajib dipilih.", "danger")
+        return redirect(url_for("admin_pembayaran"))
+
+    try:
+        tanggal_periode = datetime.strptime(periode_bulan + "-01", "%Y-%m-%d").date()
+
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    SELECT pg.id, km.harga
+                    FROM pengguna pg
+                    JOIN kamar km ON pg.kamar_id = km.id
+                    WHERE pg.id = %s AND pg.status_akun != 'nonaktif'
+                    """,
+                    (int(pengguna_id),),
+                )
+                penghuni = cur.fetchone()
+                if not penghuni:
+                    flash("Data penghuni aktif tidak ditemukan.", "danger")
+                    return redirect(url_for("admin_pembayaran"))
+
+                cur.execute(
+                    """
+                    INSERT INTO pembayaran (
+                        pengguna_id, jumlah, metode_pembayaran,
+                        status, periode_bulan, admin_id
+                    )
+                    VALUES (%s, %s, 'tunai', 'lunas', %s, %s)
+                    """,
+                    (int(pengguna_id), penghuni["harga"], tanggal_periode, session["user_id"]),
+                )
+                cur.execute(
+                    """
+                    UPDATE pengguna
+                    SET tanggal_jatuh_tempo = tanggal_jatuh_tempo + INTERVAL '30 days'
+                    WHERE id = %s
+                    """,
+                    (int(pengguna_id),),
+                )
+        flash("Pembayaran tunai berhasil dicatat dan jatuh tempo diperpanjang 30 hari.", "success")
+    except ValueError:
+        flash("Format periode bulan tidak valid.", "danger")
+    except Exception:
+        app.logger.exception("Kesalahan saat mencatat pembayaran tunai")
+        flash("Gagal mencatat pembayaran tunai.", "danger")
+
+    return redirect(url_for("admin_pembayaran"))
+
+# F-USR-10: Pengajuan Keluar Kos oleh Penghuni
+@app.route("/keluar-kos", methods=["POST"])
+@login_required
+def ajukan_keluar_kos():
+    if session.get("role") != "user":
+        flash("Halaman ini khusus penghuni kos.", "danger")
+        return redirect(url_for("dashboard"))
+
+    alasan_keluar = request.form.get("alasan_keluar", "").strip()
+    if not alasan_keluar:
+        flash("Alasan keluar kos wajib diisi.", "danger")
+        return redirect(url_for("dashboard"))
+
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE pengguna
+                    SET status_akun = 'pengajuan_keluar',
+                        alasan_keluar = %s
+                    WHERE id = %s AND status_akun = 'aktif'
+                    """,
+                    (alasan_keluar, session["user_id"]),
+                )
+        flash("Pengajuan keluar kos berhasil dikirim dan menunggu konfirmasi Admin.", "success")
+    except Exception:
+        app.logger.exception("Kesalahan saat mengajukan keluar kos")
+        flash("Gagal mengirim pengajuan keluar kos.", "danger")
+
+    return redirect(url_for("dashboard"))
+
+
+# F-ADM-07 & BR-09: Kelola Penghuni & Tutup Akun Penghuni Keluar
+@app.route("/admin/penghuni", methods=["GET"])
+@login_required
+def admin_penghuni():
+    if not hanya_admin():
+        return redirect(url_for("dashboard"))
+
+    daftar_penghuni = []
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    SELECT pg.id, pg.nama_lengkap, pg.username, pg.email, pg.no_hp,
+                           pg.tanggal_mulai_huni, pg.tanggal_jatuh_tempo,
+                           pg.status_akun, pg.alasan_keluar,
+                           km.nomor_kamar
+                    FROM pengguna pg
+                    JOIN kamar km ON pg.kamar_id = km.id
+                    ORDER BY
+                        CASE pg.status_akun
+                            WHEN 'pengajuan_keluar' THEN 1
+                            WHEN 'aktif' THEN 2
+                            ELSE 3
+                        END,
+                        km.nomor_kamar ASC
+                    """
+                )
+                daftar_penghuni = cur.fetchall()
+    except Exception:
+        app.logger.exception("Kesalahan saat memuat daftar penghuni")
+        flash("Gagal memuat data penghuni.", "danger")
+
+    return render_template("admin_penghuni.html", daftar_penghuni=daftar_penghuni)
+
+
+@app.route("/admin/penghuni/<int:pengguna_id>/nonaktifkan", methods=["POST"])
+@login_required
+def nonaktifkan_penghuni(pengguna_id):
+    if not hanya_admin():
+        return redirect(url_for("dashboard"))
+
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    SELECT id, kamar_id, status_akun
+                    FROM pengguna
+                    WHERE id = %s
+                    """,
+                    (pengguna_id,),
+                )
+                penghuni = cur.fetchone()
+
+                if not penghuni:
+                    flash("Data penghuni tidak ditemukan.", "danger")
+                    return redirect(url_for("admin_penghuni"))
+
+                if penghuni["status_akun"] == "nonaktif":
+                    flash("Akun penghuni sudah berstatus nonaktif.", "info")
+                    return redirect(url_for("admin_penghuni"))
+
+                cur.execute(
+                    """
+                    UPDATE pengguna
+                    SET status_akun = 'nonaktif'
+                    WHERE id = %s
+                    """,
+                    (pengguna_id,),
+                )
+                cur.execute(
+                    """
+                    UPDATE kamar
+                    SET status = 'kosong'
+                    WHERE id = %s
+                    """,
+                    (penghuni["kamar_id"],),
+                )
+        flash("Akun penghuni berhasil ditutup dan status kamar kembali kosong.", "success")
+    except Exception:
+        app.logger.exception("Kesalahan saat menonaktifkan penghuni")
+        flash("Gagal menutup akun penghuni.", "danger")
+
+    return redirect(url_for("admin_penghuni"))
 
 # Logout
 @app.route("/logout")

@@ -1,36 +1,62 @@
 // Mengubah angka jadi format rupiah, contoh: 700000 -> Rp 700.000
 function rupiah(angka) {
-  return "Rp " + angka.toLocaleString("id-ID");
+  return "Rp " + Number(angka).toLocaleString("id-ID");
 }
 
+// Ambil data dari backend Flask (PostgreSQL), fallback ke data.js jika dibuka statis
+const serverData = window.DATA_SERVER || {};
+const nomorWaAktif = serverData.nomorWa || NOMOR_WA;
+const dataKamar = Array.isArray(serverData.kamar)
+  ? serverData.kamar.map(function (item) {
+      return {
+        kode: item.nomor_kamar,
+        tipe: item.tipe || "standar",
+        harga: Number(item.harga) || 0,
+        kosong: item.status === "kosong",
+      };
+    })
+  : kamar;
+
 // ===== 1. Ringkasan jumlah kamar di hero =====
-const jumlahKosong = kamar.filter(function (k) { return k.kosong; }).length;
+const jumlahKosong = dataKamar.filter(function (k) { return k.kosong; }).length;
 document.getElementById("jmlKosong").textContent = String(jumlahKosong).padStart(2, "0");
-document.getElementById("jmlTerisi").textContent = String(kamar.length - jumlahKosong).padStart(2, "0");
-document.getElementById("jmlTotal").textContent = kamar.length;
-document.getElementById("linkWaHero").href = "https://wa.me/" + NOMOR_WA;
+document.getElementById("jmlTerisi").textContent = String(dataKamar.length - jumlahKosong).padStart(2, "0");
+document.getElementById("jmlTotal").textContent = dataKamar.length;
+
+const pesanHero = encodeURIComponent("Halo Admin, saya ingin menanyakan ketersediaan kamar kos.");
+document.getElementById("linkWaHero").href = "https://wa.me/" + nomorWaAktif + "?text=" + pesanHero;
 
 // ===== 2. Daftar kamar =====
 const daftarKamar = document.getElementById("daftarKamar");
-kamar.forEach(function (k) {
-  const status = k.kosong ? "kosong" : "terisi";
-  const aksi = k.kosong
-    ? '<a class="link-kecil" target="_blank" href="https://wa.me/' + NOMOR_WA +
-      "?text=Halo, saya tertarik dengan kamar " + k.kode + '">HUBUNGI VIA WHATSAPP</a>'
-    : '<span class="link-kecil text-secondary">SUDAH TERISI</span>';
+daftarKamar.innerHTML = "";
 
-  daftarKamar.innerHTML +=
-    '<div class="col-6 col-lg-3 item-kamar" data-status="' + status + '">' +
-      '<div class="kartu-kamar">' +
-        '<span class="badge-status ' + status + '">' + status.toUpperCase() + "</span>" +
-        '<div class="isi">' +
-          '<h5 class="fw-bold mb-0">KAMAR ' + k.kode + "</h5>" +
-          '<p class="small mb-1">Tipe ' + k.tipe + " · " + rupiah(k.harga) + " / bulan</p>" +
-          aksi +
+if (dataKamar.length === 0) {
+  daftarKamar.innerHTML =
+    '<div class="col-12 text-center text-secondary py-4">Belum ada data kamar di database.</div>';
+} else {
+  dataKamar.forEach(function (k) {
+    const status = k.kosong ? "kosong" : "terisi";
+    const pesanKamar = encodeURIComponent(
+      "Halo Admin, saya tertarik dengan kamar " + k.kode + ". Apakah masih tersedia?"
+    );
+    const aksi = k.kosong
+      ? '<a class="link-kecil" target="_blank" rel="noopener noreferrer" href="https://wa.me/' +
+        nomorWaAktif + "?text=" + pesanKamar + '">HUBUNGI VIA WHATSAPP</a>'
+      : '<span class="link-kecil text-secondary">SUDAH TERISI</span>';
+
+    daftarKamar.innerHTML +=
+      '<div class="col-6 col-lg-3 item-kamar" data-status="' + status + '">' +
+        '<div class="kartu-kamar">' +
+          '<span class="badge-status ' + status + '">' + status.toUpperCase() + "</span>" +
+          '<div class="isi">' +
+            '<h5 class="fw-bold mb-0">KAMAR ' + k.kode + "</h5>" +
+            '<p class="small mb-1">Tipe ' + k.tipe + " · " + rupiah(k.harga) + " / bulan</p>" +
+            aksi +
+          "</div>" +
         "</div>" +
-      "</div>" +
-    "</div>";
-});
+      "</div>";
+  });
+}
 
 // ===== 3. Fasilitas =====
 const daftarFasilitas = document.getElementById("daftarFasilitas");
@@ -87,4 +113,3 @@ tombolFilter.forEach(function (tombol) {
 document.querySelectorAll("[data-pilih-tipe]").forEach(function (link) {
   link.addEventListener("click", function () { terapkanFilter("kosong"); });
 });
-
