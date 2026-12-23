@@ -85,8 +85,13 @@
     <!-- FOOTER -->
     <footer id="kontak" class="footer-kos py-3">
       <div class="container d-flex flex-wrap justify-content-between small">
-        <span>DAISUKI · {% block footer %}{% endblock %}</span>
-        <span>WHATSAPP 0812-0000-0000</span>
+        <a
+          href="https://wa.me/{{ nomor_wa }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-decoration-none text-reset"
+          >WHATSAPP +{{ nomor_wa }}</a
+        >
       </div>
     </footer>
 

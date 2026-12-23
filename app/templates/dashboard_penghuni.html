@@ -7,175 +7,205 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
-  <link href="css/dashboard.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">
 </head>
 <body>
+  {% set bulan_pendek = {1:'JAN', 2:'FEB', 3:'MAR', 4:'APR', 5:'MEI', 6:'JUN', 7:'JUL', 8:'AGS', 9:'SEP', 10:'OKT', 11:'NOV', 12:'DES'} %}
+  {% set bulan_panjang = {1:'Januari', 2:'Februari', 3:'Maret', 4:'April', 5:'Mei', 6:'Juni', 7:'Juli', 8:'Agustus', 9:'September', 10:'Oktober', 11:'November', 12:'Desember'} %}
 
-  <!--
-    CATATAN UNTUK BACKEND
-    Semua data di halaman ini masih contoh (Budi Santoso, kamar B2, dst).
-    Bagian yang perlu diganti data dari database ditandai komentar "DATA:".
-    Atribut name="..." pada form sudah disiapkan; ganti action="#" dengan alamat route-nya.
-  -->
-
-  <!-- ===== TOP BAR ===== -->
   <header class="dash-topbar">
-    <a class="navbar-brand fw-bold text-white text-decoration-none" href="#"><i class="bi bi-house-door me-2 aksen"></i>DAIsuki</a>
+    <a class="navbar-brand fw-bold text-white text-decoration-none" href="{{ url_for('dashboard') }}">
+      <i class="bi bi-house-door me-2 aksen"></i>DAIsuki
+    </a>
     <div class="d-flex align-items-center gap-3">
-      <!-- DATA: nama lengkap penghuni · nomor kamar -->
-      <span class="small text-secondary d-none d-md-inline">Budi Santoso · Kamar B2</span>
-      <!-- Ganti href dengan route logout -->
-      <a href="#" class="btn btn-outline-light btn-sm px-3 fw-bold">LOGOUT</a>
+      <span class="small text-secondary d-none d-md-inline">
+        {{ session.get('nama_lengkap', 'Penghuni') }}
+        {% if info_hunian %} · Kamar {{ info_hunian.nomor_kamar }}{% endif %}
+      </span>
+      <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm px-3 fw-bold">LOGOUT</a>
     </div>
   </header>
 
   <div class="dash-wrap">
-
-    <!-- ===== SIDEBAR ===== -->
     <nav class="dash-side" id="menuSamping">
-      <a href="dashboard_penghuni.html" class="active">DASHBOARD</a>
-      <a href="pembayaran_penghuni.html">PEMBAYARAN</a>
-      <a href="keluhan_penghuni.html">KELUHAN</a>
-      <a href="keluar_kos_penghuni.html">KELUAR KOS</a>
+      <a href="{{ url_for('dashboard') }}" class="active">DASHBOARD</a>
+      <a href="{{ url_for('pembayaran_penghuni') }}">PEMBAYARAN</a>
+      <a href="{{ url_for('keluhan_penghuni') }}">KELUHAN</a>
+      <a href="{{ url_for('ajukan_keluar_kos') }}">KELUAR KOS</a>
     </nav>
 
     <main class="dash-main">
-
       <div id="ringkasan" class="dash-kepala">
         <h1 class="fw-bold mb-1">DASHBOARD PENGHUNI</h1>
-        <p class="small text-secondary mb-0">Ringkasan kamar, pembayaran, dan keluhan kamu</p>
+        <p class="small text-secondary mb-0">Ringkasan kamar, pembayaran, dan keluhan Anda</p>
       </div>
 
-      <!-- Tempat pesan sukses / error dari server (opsional).
-           Contoh: <div class="alert alert-success py-2 small">Keluhan terkirim.</div>
-           Jenis alert: alert-success, alert-danger, alert-warning -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
 
-      <!-- ===== PENGINGAT PEMBAYARAN =====
-           DATA: tampilkan blok ini hanya jika jatuh tempo <= 7 hari lagi
-           dan pembayaran bulan itu belum dikirim. -->
+      {% if pengingat and pengingat.tampilkan_pengingat %}
       <div class="pengingat d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-          <div class="fw-bold text-uppercase">Pengingat pembayaran</div>
-          <div class="small text-secondary">Sewa Desember jatuh tempo 15 Desember 2026 (6 hari lagi). Muncul mulai 7 hari sebelum jatuh tempo.</div>
+          <div class="fw-bold text-uppercase">
+            {{ 'Tagihan terlambat' if pengingat.terlambat else 'Pengingat pembayaran' }}
+          </div>
+          <div class="small text-secondary">{{ pengingat.pesan }}</div>
         </div>
-        <a href="pembayaran_penghuni.html" class="btn btn-aksen fw-bold px-4">KIRIM BUKTI BAYAR</a>
+        <a href="{{ url_for('pembayaran_penghuni') }}" class="btn btn-aksen fw-bold px-4">KIRIM BUKTI BAYAR</a>
       </div>
+      {% endif %}
 
-      <!-- ===== KOTAK RINGKASAN ===== -->
       <div class="row g-3 mb-4">
         <div class="col-6 col-xl-3">
           <div class="stat-kotak utama">
             <div class="stat-label">Kamar</div>
-            <div class="stat-angka">B2</div>                       <!-- DATA: nomor kamar -->
-            <div class="small">Tipe Standar</div>                  <!-- DATA: tipe kamar -->
+            <div class="stat-angka">{{ info_hunian.nomor_kamar if info_hunian else '-' }}</div>
+            <div class="small">{{ info_hunian.fasilitas if info_hunian and info_hunian.fasilitas else 'Hunian Aktif' }}</div>
           </div>
         </div>
         <div class="col-6 col-xl-3">
           <div class="stat-kotak">
             <div class="stat-label">Jatuh tempo</div>
-            <div class="stat-angka">15 DES</div>                   <!-- DATA: tanggal jatuh tempo -->
-            <div class="small">Rp 1.000.000</div>                  <!-- DATA: harga sewa -->
+            <div class="stat-angka">
+              {% if info_hunian and info_hunian.tanggal_jatuh_tempo %}
+                {{ "%02d"|format(info_hunian.tanggal_jatuh_tempo.day) }} {{ bulan_pendek[info_hunian.tanggal_jatuh_tempo.month] }}
+              {% else %}
+                -
+              {% endif %}
+            </div>
+            <div class="small">
+              Rp {{ "{:,.0f}".format(info_hunian.harga).replace(",", ".") if info_hunian else '0' }}
+            </div>
           </div>
         </div>
         <div class="col-6 col-xl-3">
           <div class="stat-kotak">
             <div class="stat-label">Status bayar terakhir</div>
-            <div class="stat-angka">MENUNGGU</div>                 <!-- DATA: MENUNGGU / LUNAS / DITOLAK -->
-            <div class="small">Verifikasi admin</div>
+            {% if pembayaran_terakhir %}
+              {% if pembayaran_terakhir.status == 'menunggu_verifikasi' %}
+                <div class="stat-angka">MENUNGGU</div>
+                <div class="small">Verifikasi admin</div>
+              {% elif pembayaran_terakhir.status == 'lunas' %}
+                <div class="stat-angka">LUNAS</div>
+                <div class="small">{{ pembayaran_terakhir.metode_pembayaran | capitalize }}</div>
+              {% elif pembayaran_terakhir.status == 'ditolak' %}
+                <div class="stat-angka">DITOLAK</div>
+                <div class="small">{{ pembayaran_terakhir.alasan_penolakan or 'Unggah ulang bukti' }}</div>
+              {% else %}
+                <div class="stat-angka">TERLAMBAT</div>
+                <div class="small">Segera lunasi tagihan</div>
+              {% endif %}
+            {% else %}
+              <div class="stat-angka">-</div>
+              <div class="small">Belum ada pembayaran</div>
+            {% endif %}
           </div>
         </div>
         <div class="col-6 col-xl-3">
           <div class="stat-kotak">
             <div class="stat-label">Keluhan aktif</div>
-            <div class="stat-angka">1</div>                        <!-- DATA: jumlah keluhan belum selesai -->
-            <div class="small">Status: Proses</div>
+            <div class="stat-angka">{{ keluhan_aktif | default(0) }}</div>
+            <div class="small">Belum diperbaiki / proses</div>
           </div>
         </div>
       </div>
 
-      <!-- ===== FORM BUKTI BAYAR + FORM KELUHAN ===== -->
       <div class="row g-4 mb-4">
-
         <div class="col-lg-6" id="pembayaran">
-          <form class="kartu-dash h-100" method="POST" action="#" enctype="multipart/form-data">
+          <form class="kartu-dash h-100" method="POST" action="{{ url_for('pembayaran_penghuni') }}" enctype="multipart/form-data">
             <h2 class="judul-kartu">KIRIM BUKTI PEMBAYARAN</h2>
 
-            <label for="bulan">Bulan</label>
-            <input class="form-control mb-3" type="month" id="bulan" name="bulan" value="2026-12" required>
+            <label for="periodeBulan">Periode Bulan</label>
+            <input
+              class="form-control mb-3"
+              type="month"
+              id="periodeBulan"
+              name="periode_bulan"
+              value="{{ info_hunian.tanggal_jatuh_tempo.strftime('%Y-%m') if info_hunian and info_hunian.tanggal_jatuh_tempo else '' }}"
+              required
+            >
 
-            <label for="metode">Metode</label>
-            <select class="form-select mb-3" id="metode" name="metode">
-              <option>Transfer (unggah bukti)</option>
-            </select>
+            <label class="upload-kotak" for="fileBukti" id="labelBukti">Pilih file bukti transfer (JPG/PNG/WEBP, maks. 3 MB)</label>
+            <input class="visually-hidden" type="file" id="fileBukti" name="bukti_pembayaran" accept=".jpg,.jpeg,.png,.webp" required>
 
-            <label class="upload-kotak" for="fileBukti" id="labelBukti">Pilih file bukti transfer (JPG/PNG)</label>
-            <input class="visually-hidden" type="file" id="fileBukti" name="bukti" accept=".jpg,.jpeg,.png">
-
-            <button class="btn btn-aksen w-100 fw-bold py-2" type="submit">KIRIM BUKTI</button>
-            <p class="small text-secondary mt-3 mb-0">Bayar tunai? Serahkan ke pemilik, struk diberikan langsung.</p>
+            <button class="btn btn-aksen w-100 fw-bold py-2 mt-3" type="submit">KIRIM BUKTI</button>
+            <p class="small text-secondary mt-3 mb-0">Bayar tunai? Serahkan langsung kepada pemilik kos agar dicatat pada sistem.</p>
           </form>
         </div>
 
         <div class="col-lg-6" id="keluhan">
-          <form class="kartu-dash h-100" method="POST" action="#" enctype="multipart/form-data">
+          <form class="kartu-dash h-100" id="formKeluhanDash" method="POST" action="{{ url_for('keluhan_penghuni') }}" enctype="multipart/form-data">
             <h2 class="judul-kartu">BUAT KELUHAN BARU</h2>
 
-            <input class="form-control mb-3" name="judul" maxlength="100" placeholder="Judul / kategori (Keran bocor, Wi-Fi mati, Lainnya)" required>
-            <textarea class="form-control mb-3" name="isi" rows="3" maxlength="255" placeholder="Deskripsi kerusakan" required></textarea>
+            <select class="form-select mb-3" name="kategori" required>
+              <option value="Keran bocor">Keran bocor</option>
+              <option value="Wi-Fi mati">Wi-Fi mati</option>
+              <option value="Lampu / listrik">Lampu / listrik</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
 
-            <!-- Pratinjau foto diisi oleh JavaScript di bawah halaman -->
+            <input class="form-control mb-3" name="judul" maxlength="100" placeholder="Judul keluhan" required>
+            <textarea class="form-control mb-3" name="isi_keluhan" rows="3" maxlength="255" placeholder="Deskripsi kerusakan" required></textarea>
+
             <div class="area-foto mb-2" id="areaFoto"></div>
-            <input class="visually-hidden" type="file" id="fotoKeluhan" name="foto" accept=".jpg,.jpeg,.png" multiple>
-            <div class="info-foto mb-3" id="infoFoto">Maks. 3 foto, tiap foto maks. 3 MB</div>
+            <input class="visually-hidden" type="file" id="fotoKeluhan" name="foto" accept=".jpg,.jpeg,.png,.webp" multiple>
+            <div class="info-foto mb-3" id="infoFoto">Wajib 1–3 foto, tiap foto maks. 3 MB</div>
 
             <button class="btn btn-aksen w-100 fw-bold py-2" type="submit">KIRIM KELUHAN</button>
           </form>
         </div>
       </div>
 
-      <!-- ===== RIWAYAT PEMBAYARAN + STATUS KELUHAN ===== -->
       <div class="row g-4 mb-4">
-
         <div class="col-lg-6">
           <div class="kartu-dash h-100">
-            <h2 class="judul-kartu">RIWAYAT PEMBAYARAN</h2>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h2 class="judul-kartu mb-0">RIWAYAT PEMBAYARAN</h2>
+              <a href="{{ url_for('pembayaran_penghuni') }}" class="small aksen text-decoration-none">Lihat semua →</a>
+            </div>
             <div class="table-responsive">
               <table class="table tabel-dash align-middle mb-0">
                 <thead>
                   <tr><th>Bulan</th><th>Jumlah</th><th>Metode</th><th>Status</th></tr>
                 </thead>
                 <tbody>
-                  <!-- DATA: ulangi <tr> ini untuk setiap pembayaran.
-                       Kelas label: garis = menunggu, putih = lunas, merah = ditolak -->
+                  {% for pb in riwayat_pembayaran %}
                   <tr>
-                    <td>Desember 2026</td>
-                    <td class="text-nowrap">Rp 1.000.000</td>
-                    <td>Transfer</td>
-                    <td><span class="label-status garis">MENUNGGU VERIFIKASI</span></td>
-                  </tr>
-                  <tr>
-                    <td>November 2026</td>
-                    <td class="text-nowrap">Rp 1.000.000</td>
-                    <td>Transfer</td>
-                    <td><span class="label-status putih">LUNAS</span></td>
-                  </tr>
-                  <tr>
-                    <td>Oktober 2026</td>
-                    <td class="text-nowrap">Rp 1.000.000</td>
-                    <td>Tunai (struk #014)</td>
-                    <td><span class="label-status putih">LUNAS</span></td>
-                  </tr>
-                  <tr>
-                    <td>September 2026</td>
-                    <td class="text-nowrap">Rp 1.000.000</td>
-                    <td>Transfer</td>
                     <td>
-                      <span class="label-status merah">DITOLAK, UNGGAH ULANG</span>
-                      <div class="small text-secondary mt-1">Nominal tidak sesuai</div> <!-- DATA: alasan penolakan -->
+                      {% if pb.periode_bulan %}
+                        {{ bulan_panjang[pb.periode_bulan.month] }} {{ pb.periode_bulan.year }}
+                      {% else %}
+                        -
+                      {% endif %}
+                    </td>
+                    <td class="text-nowrap">Rp {{ "{:,.0f}".format(pb.jumlah).replace(",", ".") }}</td>
+                    <td>{{ pb.metode_pembayaran | capitalize }}</td>
+                    <td>
+                      {% if pb.status == 'menunggu_verifikasi' %}
+                        <span class="label-status garis">MENUNGGU VERIFIKASI</span>
+                      {% elif pb.status == 'lunas' %}
+                        <span class="label-status putih">LUNAS</span>
+                      {% elif pb.status == 'ditolak' %}
+                        <span class="label-status merah">DITOLAK</span>
+                        {% if pb.alasan_penolakan %}
+                          <div class="small text-secondary mt-1">{{ pb.alasan_penolakan }}</div>
+                        {% endif %}
+                      {% else %}
+                        <span class="label-status merah">TERLAMBAT</span>
+                      {% endif %}
                     </td>
                   </tr>
-                  <!-- Jika belum ada data, tampilkan baris ini:
-                  <tr><td colspan="4" class="text-secondary small py-4 text-center">Belum ada pembayaran.</td></tr> -->
+                  {% else %}
+                  <tr><td colspan="4" class="text-secondary small py-4 text-center">Belum ada pembayaran.</td></tr>
+                  {% endfor %}
                 </tbody>
               </table>
             </div>
@@ -184,61 +214,82 @@
 
         <div class="col-lg-6">
           <div class="kartu-dash h-100">
-            <h2 class="judul-kartu">STATUS KELUHAN SAYA</h2>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h2 class="judul-kartu mb-0">STATUS KELUHAN SAYA</h2>
+              <a href="{{ url_for('keluhan_penghuni') }}" class="small aksen text-decoration-none">Lihat semua →</a>
+            </div>
             <div class="table-responsive">
               <table class="table tabel-dash align-middle mb-0">
                 <thead>
                   <tr><th>Judul</th><th>Dibuat</th><th>Status</th><th>Catatan admin</th></tr>
                 </thead>
                 <tbody>
-                  <!-- DATA: ulangi <tr> ini untuk setiap keluhan.
-                       Kelas label: garis = menunggu / proses, putih = selesai -->
+                  {% for kl in daftar_keluhan %}
                   <tr>
-                    <td>Keran kamar mandi bocor</td>
-                    <td class="text-nowrap">08 Des 2026</td>
-                    <td><span class="label-status garis">PROSES</span></td>
-                    <td class="small">Teknisi datang Kamis</td>
+                    <td>{{ kl.judul }}</td>
+                    <td class="text-nowrap">
+                      {% if kl.dibuat_pada %}
+                        {{ "%02d"|format(kl.dibuat_pada.day) }} {{ bulan_pendek[kl.dibuat_pada.month] }} {{ kl.dibuat_pada.year }}
+                      {% else %}
+                        -
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if kl.status == 'selesai' %}
+                        <span class="label-status putih">SELESAI</span>
+                      {% elif kl.status == 'proses' %}
+                        <span class="label-status garis">PROSES</span>
+                      {% else %}
+                        <span class="label-status garis">BELUM DIPERBAIKI</span>
+                      {% endif %}
+                    </td>
+                    <td class="small">{{ kl.catatan_admin or '-' }}</td>
                   </tr>
-                  <tr>
-                    <td>Wi-Fi lantai 2 mati</td>
-                    <td class="text-nowrap">02 Des 2026</td>
-                    <td><span class="label-status putih">SELESAI</span></td>
-                    <td class="small">Router sudah diganti</td>
-                  </tr>
-                  <!-- Jika belum ada data:
-                  <tr><td colspan="4" class="text-secondary small py-4 text-center">Belum ada keluhan.</td></tr> -->
+                  {% else %}
+                  <tr><td colspan="4" class="text-secondary small py-4 text-center">Belum ada keluhan.</td></tr>
+                  {% endfor %}
                 </tbody>
               </table>
             </div>
 
-            <!-- ===== AJUKAN KELUAR KOS =====
-                 DATA: jika pengajuan sudah dikirim, ganti isi blok ini dengan teks
-                 "Pengajuan keluar kos sudah dikirim..." dan hilangkan tombolnya. -->
-            <div class="keluar-kos d-flex flex-wrap justify-content-between align-items-center gap-3" id="keluar">
-              <div class="small text-secondary">Mau pindah? Ajukan keluar kos, admin menutup akun setelah cek pembayaran dan kamar.</div>
-              <form method="POST" action="#" onsubmit="return confirm('Yakin ingin mengajukan keluar kos?');">
-                <button class="btn btn-outline-light fw-bold px-4" type="submit">AJUKAN KELUAR KOS</button>
-              </form>
+            <div class="keluar-kos mt-3" id="keluar">
+              {% if info_hunian and info_hunian.status_akun == 'pengajuan_keluar' %}
+                <div class="small text-secondary">
+                  <strong class="text-white">Pengajuan keluar kos sudah dikirim</strong> dan menunggu pemeriksaan Admin.
+                  {% if info_hunian.alasan_keluar %}
+                    <div class="mt-1">Alasan: {{ info_hunian.alasan_keluar }}</div>
+                  {% endif %}
+                </div>
+              {% elif info_hunian and info_hunian.status_akun == 'aktif' %}
+                <form method="POST" action="{{ url_for('ajukan_keluar_kos') }}" onsubmit="return confirm('Yakin ingin mengajukan keluar kos?');">
+                  <div class="small text-secondary mb-2">Ingin pindah? Tuliskan alasan keluar kos agar Admin dapat memproses penonaktifan akun Anda.</div>
+                  <textarea class="form-control mb-2" name="alasan_keluar" rows="2" maxlength="255" placeholder="Alasan keluar kos (wajib diisi)" required></textarea>
+                  <button class="btn btn-outline-light fw-bold px-4" type="submit">AJUKAN KELUAR KOS</button>
+                </form>
+              {% endif %}
             </div>
           </div>
         </div>
-
       </div>
     </main>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
-    // ===== 1. Nama file bukti transfer tampil di kotak unggah =====
     const fileBukti = document.getElementById("fileBukti");
     const labelBukti = document.getElementById("labelBukti");
     fileBukti.addEventListener("change", function () {
+      if (fileBukti.files.length > 0 && fileBukti.files[0].size > 3 * 1024 * 1024) {
+        labelBukti.textContent = "Ukuran file melebihi 3 MB.";
+        fileBukti.value = "";
+        return;
+      }
       labelBukti.textContent = fileBukti.files.length > 0
         ? fileBukti.files[0].name
-        : "Pilih file bukti transfer (JPG/PNG)";
+        : "Pilih file bukti transfer (JPG/PNG/WEBP, maks. 3 MB)";
     });
 
-    // ===== 2. Foto keluhan: pratinjau, maksimal 3 foto, tiap foto maks. 3 MB =====
+    const formKeluhan = document.getElementById("formKeluhanDash");
     const inputFoto = document.getElementById("fotoKeluhan");
     const areaFoto = document.getElementById("areaFoto");
     const infoFoto = document.getElementById("infoFoto");
@@ -247,7 +298,6 @@
 
     function gambarFoto() {
       areaFoto.innerHTML = "";
-
       fotoTerpilih.forEach(function (file, i) {
         const img = document.createElement("img");
         img.src = URL.createObjectURL(file);
@@ -290,6 +340,13 @@
       });
       infoFoto.textContent = pesan;
       sinkronFoto();
+    });
+
+    formKeluhan.addEventListener("submit", function (e) {
+      if (fotoTerpilih.length === 0) {
+        e.preventDefault();
+        infoFoto.textContent = "Minimal 1 foto wajib diunggah.";
+      }
     });
 
     gambarFoto();

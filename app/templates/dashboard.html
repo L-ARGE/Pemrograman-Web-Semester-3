@@ -1,96 +1,109 @@
-{% extends "layout_utama.html" %} {% block title %}Dashboard — DAIsuki Kost{%
-endblock %} {% block content %}
+{% extends "layout_utama.html" %}
+{% block title %}Dashboard Admin — DAIsuki Kost{% endblock %}
+
+{% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
-    <h3 class="fw-bold mb-1">Dashboard</h3>
+    <h3 class="fw-bold mb-1">Dashboard Admin</h3>
     <p class="text-muted mb-0">
       Selamat datang kembali,
-      <strong>{{ session.get('username', 'Pengguna') }}</strong>.
+      <strong>{{ session.get('nama_lengkap') or session.get('username', 'Admin') }}</strong>.
     </p>
   </div>
-  <span class="badge bg-dark text-uppercase px-3 py-2">
-    {{ 'Pemilik Kos' if session.get('role') == 'admin' else 'Penghuni Kos' }}
-  </span>
+  <span class="badge bg-dark text-uppercase px-3 py-2">Pemilik Kos</span>
 </div>
 
-{% if session.get('role') == 'admin' %}
-<!-- TAMPILAN DASHBOARD ADMIN -->
-<div class="row g-3">
-  <div class="col-md-3">
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-lg-2">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-body">
         <div class="text-muted small">Kamar Kosong</div>
-        <h2 class="fw-bold text-success mt-2 mb-0">
-          {{ total_kosong | default(0) }}
-        </h2>
+        <h2 class="fw-bold text-success mt-2 mb-0">{{ total_kosong | default(0) }}</h2>
       </div>
     </div>
   </div>
-  <div class="col-md-3">
+  <div class="col-6 col-md-4 col-lg-2">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-body">
         <div class="text-muted small">Kamar Terisi</div>
-        <h2 class="fw-bold text-primary mt-2 mb-0">
-          {{ total_terisi | default(0) }}
-        </h2>
+        <h2 class="fw-bold text-primary mt-2 mb-0">{{ total_terisi | default(0) }}</h2>
       </div>
     </div>
   </div>
-  <div class="col-md-3">
+  <div class="col-6 col-md-4 col-lg-2">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-body">
-        <div class="text-muted small">Menunggu Verifikasi Bayar</div>
-        <h2 class="fw-bold text-warning mt-2 mb-0">
-          {{ bayar_pending | default(0) }}
-        </h2>
+        <div class="text-muted small">Bayar Pending</div>
+        <h2 class="fw-bold text-warning mt-2 mb-0">{{ bayar_pending | default(0) }}</h2>
       </div>
     </div>
   </div>
-  <div class="col-md-3">
+  <div class="col-6 col-md-4 col-lg-2">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-body">
-        <div class="text-muted small">Keluhan Belum Diperbaiki</div>
-        <h2 class="fw-bold text-danger mt-2 mb-0">
-          {{ keluhan_baru | default(0) }}
-        </h2>
+        <div class="text-muted small">Keluhan Baru</div>
+        <h2 class="fw-bold text-danger mt-2 mb-0">{{ keluhan_baru | default(0) }}</h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Keluhan Aktif</div>
+        <h2 class="fw-bold text-dark mt-2 mb-0">{{ keluhan_aktif | default(0) }}</h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Pengajuan Keluar</div>
+        <h2 class="fw-bold text-secondary mt-2 mb-0">{{ pengajuan_keluar | default(0) }}</h2>
       </div>
     </div>
   </div>
 </div>
 
-{% elif session.get('role') == 'user' %}
-<!-- TAMPILAN DASHBOARD PENGHUNI -->
-{% if pengingat and pengingat.tampilkan_pengingat %}
-<div
-  class="alert alert-{{ 'danger' if pengingat.terlambat else 'warning' }} shadow-sm"
->
-  <strong>Perhatian!</strong> {{ pengingat.pesan }}
-</div>
-{% endif %}
-
-<div class="card border-0 shadow-sm">
-  <div class="card-header bg-white fw-semibold">Informasi Hunian Anda</div>
-  <div class="card-body">
-    <div class="row g-3">
-      <div class="col-md-4">
-        <div class="text-muted small">Nomor Kamar</div>
-        <div class="fs-5 fw-bold">
-          {{ info_hunian.nomor_kamar if info_hunian else '-' }}
-        </div>
+<div class="row g-3">
+  <div class="col-md-4">
+    <a href="{{ url_for('admin_kamar') }}" class="card border-0 shadow-sm text-decoration-none text-dark h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-1">Kelola Kamar</h6>
+        <p class="small text-muted mb-0">Tambah unit kamar dan perbarui status kosong atau terisi.</p>
       </div>
-      <div class="col-md-4">
-        <div class="text-muted small">Biaya Sewa per Bulan</div>
-        <div class="fs-5 fw-bold">
-          Rp {{ "{:,.0f}".format(info_hunian.harga) if info_hunian else '0' }}
-        </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('admin_token') }}" class="card border-0 shadow-sm text-decoration-none text-dark h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-1">Kelola Token</h6>
+        <p class="small text-muted mb-0">Terbitkan token registrasi sekali pakai untuk penghuni baru.</p>
       </div>
-      <div class="col-md-4">
-        <div class="text-muted small">Jatuh Tempo Berikutnya</div>
-        <div class="fs-5 fw-bold">
-          {{ info_hunian.tanggal_jatuh_tempo if info_hunian else '-' }}
-        </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('admin_pembayaran') }}" class="card border-0 shadow-sm text-decoration-none text-dark h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-1">Verifikasi Pembayaran</h6>
+        <p class="small text-muted mb-0">Setujui atau tolak bukti transfer serta catat pembayaran tunai.</p>
       </div>
-    </div>
+    </a>
+  </div>
+  <div class="col-md-6">
+    <a href="{{ url_for('admin_keluhan') }}" class="card border-0 shadow-sm text-decoration-none text-dark h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-1">Penanganan Keluhan</h6>
+        <p class="small text-muted mb-0">Periksa foto bukti, ubah status penanganan, dan tulis catatan perbaikan.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6">
+    <a href="{{ url_for('admin_penghuni') }}" class="card border-0 shadow-sm text-decoration-none text-dark h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-1">Kelola Penghuni</h6>
+        <p class="small text-muted mb-0">Tinjau pengajuan keluar kos dan nonaktifkan akun agar kamar kosong.</p>
+      </div>
+    </a>
   </div>
 </div>
-{% endif %} {% endblock %}
+{% endblock %}

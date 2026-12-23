@@ -25,6 +25,12 @@ TRANSISI_STATUS_KELUHAN = {
     "selesai": {"selesai"},
 }
 
+@app.context_processor
+def inject_nomor_wa():
+    return {
+        "nomor_wa": app.config.get("NOMOR_WA_ADMIN", "6281234567890")
+    }
+
 
 def password_cocok(tersimpan, input_password):
     """Mendukung password ter-hash maupun password lama (plain text)."""
@@ -394,7 +400,7 @@ def dashboard():
                 )
                 info_hunian = cur.fetchone()
                 pengingat = None
-                if info_hunian:
+                if info_hunian and info_hunian["tanggal_jatuh_tempo"]:
                     pengingat = cek_pengingat_jatuh_tempo(info_hunian["tanggal_jatuh_tempo"])
 
                 cur.execute(
@@ -404,11 +410,24 @@ def dashboard():
                     FROM pembayaran
                     WHERE pengguna_id = %s
                     ORDER BY id DESC
-                    LIMIT 1
+                    LIMIT 5
                     """,
                     (session["user_id"],),
                 )
-                pembayaran_terakhir = cur.fetchone()
+                riwayat_pembayaran = cur.fetchall()
+                pembayaran_terakhir = riwayat_pembayaran[0] if riwayat_pembayaran else None
+
+                cur.execute(
+                    """
+                    SELECT id, judul, kategori, status, catatan_admin, dibuat_pada
+                    FROM keluhan
+                    WHERE pengguna_id = %s
+                    ORDER BY id DESC
+                    LIMIT 5
+                    """,
+                    (session["user_id"],),
+                )
+                daftar_keluhan = cur.fetchall()
 
                 cur.execute(
                     """
@@ -426,6 +445,8 @@ def dashboard():
                     info_hunian=info_hunian,
                     pengingat=pengingat,
                     pembayaran_terakhir=pembayaran_terakhir,
+                    riwayat_pembayaran=riwayat_pembayaran,
+                    daftar_keluhan=daftar_keluhan,
                     keluhan_aktif=keluhan_aktif,
                 )
     except Exception:
@@ -447,6 +468,8 @@ def dashboard():
             info_hunian=None,
             pengingat=None,
             pembayaran_terakhir=None,
+            riwayat_pembayaran=[],
+            daftar_keluhan=[],
         )
 
 #Admin
@@ -714,10 +737,22 @@ def keluhan_penghuni():
                     app.logger.exception("Kesalahan saat menyimpan keluhan penghuni")
                     flash("Gagal mengirim laporan keluhan.", "danger")
 
+    info_hunian = None
     daftar_keluhan = []
     try:
         with get_db_connection() as connection:
             with connection.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    SELECT k.nomor_kamar
+                    FROM pengguna p
+                    JOIN kamar k ON p.kamar_id = k.id
+                    WHERE p.id = %s
+                    """,
+                    (session["user_id"],),
+                )
+                info_hunian = cur.fetchone()
+
                 cur.execute(
                     """
                     SELECT id, judul, kategori, isi_keluhan, status,
@@ -734,7 +769,11 @@ def keluhan_penghuni():
         app.logger.exception("Kesalahan saat memuat daftar keluhan penghuni")
         flash("Gagal memuat riwayat keluhan.", "danger")
 
-    return render_template("keluhan_penghuni.html", daftar_keluhan=daftar_keluhan)
+    return render_template(
+        "keluhan_penghuni.html",
+        info_hunian=info_hunian,
+        daftar_keluhan=daftar_keluhan,
+    )
 
 
 # F-ADM-04: Kelola Keluhan Penghuni oleh Admin
@@ -909,6 +948,8 @@ def pembayaran_penghuni():
             flash("Gagal menyimpan data pembayaran.", "danger")
 
     info_tagihan = None
+    pengingat = None
+    jatuh_tempo_berikutnya = None
     riwayat_pembayaran = []
     try:
         with get_db_connection() as connection:
@@ -925,6 +966,9 @@ def pembayaran_penghuni():
                     (session["user_id"],),
                 )
                 info_tagihan = cur.fetchone()
+                if info_tagihan and info_tagihan["tanggal_jatuh_tempo"]:
+                    pengingat = cek_pengingat_jatuh_tempo(info_tagihan["tanggal_jatuh_tempo"])
+                    jatuh_tempo_berikutnya = info_tagihan["tanggal_jatuh_tempo"] + timedelta(days=30)
 
                 cur.execute(
                     """
@@ -944,6 +988,8 @@ def pembayaran_penghuni():
     return render_template(
         "pembayaran_penghuni.html",
         info_tagihan=info_tagihan,
+        pengingat=pengingat,
+        jatuh_tempo_berikutnya=jatuh_tempo_berikutnya,
         riwayat_pembayaran=riwayat_pembayaran,
     )
 
@@ -1178,9 +1224,14 @@ def ajukan_keluar_kos():
 
     info_hunian = None
     pengingat = None
+    bayar_pending = 0
+    bayar_terlambat = 0
+    keluhan_aktif = 0
     try:
         with get_db_connection() as connection:
             with connection.cursor(row_factory=dict_row) as cur:
+                perbarui_status_terlambat(cur)
+
                 cur.execute(
                     """
                     SELECT k.nomor_kamar, k.harga, k.fasilitas,
@@ -1193,8 +1244,38 @@ def ajukan_keluar_kos():
                     (session["user_id"],),
                 )
                 info_hunian = cur.fetchone()
-                if info_hunian:
+                if info_hunian and info_hunian["tanggal_jatuh_tempo"]:
                     pengingat = cek_pengingat_jatuh_tempo(info_hunian["tanggal_jatuh_tempo"])
+
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS total
+                    FROM pembayaran
+                    WHERE pengguna_id = %s AND status = 'menunggu_verifikasi'
+                    """,
+                    (session["user_id"],),
+                )
+                bayar_pending = cur.fetchone()["total"]
+
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS total
+                    FROM pembayaran
+                    WHERE pengguna_id = %s AND status = 'terlambat'
+                    """,
+                    (session["user_id"],),
+                )
+                bayar_terlambat = cur.fetchone()["total"]
+
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS total
+                    FROM keluhan
+                    WHERE pengguna_id = %s AND status IN ('belum_diperbaiki', 'proses')
+                    """,
+                    (session["user_id"],),
+                )
+                keluhan_aktif = cur.fetchone()["total"]
     except Exception:
         app.logger.exception("Kesalahan saat memuat halaman keluar kos")
         flash("Gagal memuat informasi hunian.", "danger")
@@ -1203,6 +1284,9 @@ def ajukan_keluar_kos():
         "keluar_kos_penghuni.html",
         info_hunian=info_hunian,
         pengingat=pengingat,
+        bayar_pending=bayar_pending,
+        bayar_terlambat=bayar_terlambat,
+        keluhan_aktif=keluhan_aktif,
     )
 
 

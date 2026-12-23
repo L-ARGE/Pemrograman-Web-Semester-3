@@ -7,77 +7,81 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
-  <link href="css/dashboard.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">
 </head>
 <body>
+  {% set bulan_pendek = {1:'Jan', 2:'Feb', 3:'Mar', 4:'Apr', 5:'Mei', 6:'Jun', 7:'Jul', 8:'Ags', 9:'Sep', 10:'Okt', 11:'Nov', 12:'Des'} %}
+  {% set id_pilih = request.args.get('id', type=int) %}
+  {% set ns = namespace(terpilih=daftar_keluhan[0] if daftar_keluhan else none) %}
+  {% if id_pilih %}
+    {% for item in daftar_keluhan %}
+      {% if item.id == id_pilih %}
+        {% set ns.terpilih = item %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
 
-  <!--
-    CATATAN UNTUK BACKEND
-    Semua data di halaman ini masih contoh (Budi Santoso, kamar B2, dst).
-    Bagian yang perlu diganti data dari database ditandai komentar "DATA:".
-    Atribut name="..." pada form sudah disiapkan; ganti action="#" dengan alamat route-nya.
-    Status keluhan di desain: Belum Diperbaiki -> Proses -> Selesai.
-    Keluhan wajib punya minimal 1 foto (maks. 3) - validasi juga di server.
-  -->
-
-  <!-- ===== TOP BAR ===== -->
   <header class="dash-topbar">
-    <a class="navbar-brand fw-bold text-white text-decoration-none" href="#"><i class="bi bi-house-door me-2 aksen"></i>DAIsuki</a>
+    <a class="navbar-brand fw-bold text-white text-decoration-none" href="{{ url_for('dashboard') }}">
+      <i class="bi bi-house-door me-2 aksen"></i>DAIsuki
+    </a>
     <div class="d-flex align-items-center gap-3">
-      <!-- DATA: nama lengkap penghuni · nomor kamar -->
-      <span class="small text-secondary d-none d-md-inline">Budi Santoso · Kamar B2</span>
-      <!-- Ganti href dengan route logout -->
-      <a href="#" class="btn btn-outline-light btn-sm px-3 fw-bold">LOGOUT</a>
+      <span class="small text-secondary d-none d-md-inline">
+        {{ session.get('nama_lengkap', 'Penghuni') }}
+        {% if info_hunian %} · Kamar {{ info_hunian.nomor_kamar }}{% endif %}
+      </span>
+      <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm px-3 fw-bold">LOGOUT</a>
     </div>
   </header>
 
   <div class="dash-wrap">
-
-    <!-- ===== SIDEBAR ===== -->
     <nav class="dash-side" id="menuSamping">
-      <a href="dashboard_penghuni.html">DASHBOARD</a>
-      <a href="pembayaran_penghuni.html">PEMBAYARAN</a>
-      <a href="keluhan_penghuni.html" class="active">KELUHAN</a>
-      <a href="keluar_kos_penghuni.html">KELUAR KOS</a>
+      <a href="{{ url_for('dashboard') }}">DASHBOARD</a>
+      <a href="{{ url_for('pembayaran_penghuni') }}">PEMBAYARAN</a>
+      <a href="{{ url_for('keluhan_penghuni') }}" class="active">KELUHAN</a>
+      <a href="{{ url_for('ajukan_keluar_kos') }}">KELUAR KOS</a>
     </nav>
 
     <main class="dash-main">
-
       <div class="dash-kepala">
         <h1 class="fw-bold mb-1">KELUHAN</h1>
         <p class="small text-secondary mb-0">Laporkan kerusakan dan pantau penanganannya</p>
       </div>
 
-      <!-- Tempat pesan sukses / error dari server (opsional).
-           Contoh: <div class="alert alert-success py-2 small">Keluhan terkirim.</div>
-           Jenis alert: alert-success, alert-danger, alert-warning -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
 
-      <!-- ===== FORM KELUHAN + DAFTAR KELUHAN ===== -->
       <div class="row g-4 mb-4">
-
         <div class="col-lg-6">
-          <form class="kartu-dash h-100" id="formKeluhan" method="POST" action="#" enctype="multipart/form-data">
+          <form class="kartu-dash h-100" id="formKeluhan" method="POST" action="{{ url_for('keluhan_penghuni') }}" enctype="multipart/form-data">
             <h2 class="judul-kartu">BUAT KELUHAN BARU</h2>
 
             <label class="label-atas" for="kategori">Kategori</label>
             <select class="form-select mb-3" id="kategori" name="kategori" required>
-              <option>Keran bocor</option>
-              <option>Wi-Fi mati</option>
-              <option>Lampu / listrik</option>
-              <option>Lainnya</option>
+              <option value="Keran bocor">Keran bocor</option>
+              <option value="Wi-Fi mati">Wi-Fi mati</option>
+              <option value="Lampu / listrik">Lampu / listrik</option>
+              <option value="Lainnya">Lainnya</option>
             </select>
 
             <label class="label-atas" for="judul">Judul</label>
             <input class="form-control mb-3" id="judul" name="judul" maxlength="100" placeholder="Keran kamar mandi bocor" required>
 
             <label class="label-atas" for="isi">Deskripsi</label>
-            <textarea class="form-control mb-3" id="isi" name="isi" rows="4" maxlength="255" placeholder="Keran menetes terus sejak Senin dan lantai kamar mandi basah." required></textarea>
+            <textarea class="form-control mb-3" id="isi" name="isi_keluhan" rows="4" maxlength="255" placeholder="Jelaskan lokasi dan kondisi kerusakan." required></textarea>
 
-            <label class="label-atas">Foto bukti (maks. 3 foto, tiap foto maks. 3 MB)</label>
-            <!-- Pratinjau foto diisi oleh JavaScript di bawah halaman -->
+            <label class="label-atas">Foto bukti (wajib 1–3 foto, tiap foto maks. 3 MB)</label>
             <div class="area-foto mb-2" id="areaFoto"></div>
-            <input class="visually-hidden" type="file" id="fotoKeluhan" name="foto" accept=".jpg,.jpeg,.png" multiple>
-            <p class="small text-secondary mb-3" id="infoFoto">Hanya file gambar. Keluhan tanpa foto atau lebih dari batas akan ditolak.</p>
+            <input class="visually-hidden" type="file" id="fotoKeluhan" name="foto" accept=".jpg,.jpeg,.png,.webp" multiple>
+            <p class="small text-secondary mb-3" id="infoFoto">Format JPG, JPEG, PNG, atau WEBP. Minimal 1 foto wajib diunggah.</p>
 
             <button class="btn btn-aksen w-100 fw-bold py-2" type="submit">KIRIM KELUHAN</button>
           </form>
@@ -92,23 +96,34 @@
                   <tr><th>Judul</th><th>Kategori</th><th>Dibuat</th><th>Status</th></tr>
                 </thead>
                 <tbody>
-                  <!-- DATA: ulangi <tr> untuk setiap keluhan. Link judul -> halaman/bagian detail (misal ?id=1).
-                       Label: garis = belum diperbaiki / proses, putih = selesai -->
+                  {% for item in daftar_keluhan %}
                   <tr>
-                    <td><a href="#detail" class="judul-link">Keran kamar mandi bocor</a></td>
-                    <td>Keran bocor</td><td class="text-nowrap">08 Des 2026</td>
-                    <td><span class="label-status garis">PROSES</span></td>
+                    <td>
+                      <a href="{{ url_for('keluhan_penghuni', id=item.id) }}#detail" class="judul-link">
+                        {{ item.judul }}
+                      </a>
+                    </td>
+                    <td>{{ item.kategori or '-' }}</td>
+                    <td class="text-nowrap">
+                      {% if item.dibuat_pada %}
+                        {{ "%02d"|format(item.dibuat_pada.day) }} {{ bulan_pendek[item.dibuat_pada.month] }} {{ item.dibuat_pada.year }}
+                      {% else %}
+                        -
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if item.status == 'selesai' %}
+                        <span class="label-status putih">SELESAI</span>
+                      {% elif item.status == 'proses' %}
+                        <span class="label-status garis">PROSES</span>
+                      {% else %}
+                        <span class="label-status garis">BELUM DIPERBAIKI</span>
+                      {% endif %}
+                    </td>
                   </tr>
-                  <tr>
-                    <td><a href="#detail" class="judul-link">Wi-Fi lantai 2 mati</a></td>
-                    <td>Wi-Fi mati</td><td class="text-nowrap">02 Des 2026</td>
-                    <td><span class="label-status putih">SELESAI</span></td>
-                  </tr>
-                  <tr>
-                    <td><a href="#detail" class="judul-link">Lampu teras mati</a></td>
-                    <td>Lainnya</td><td class="text-nowrap">20 Nov 2026</td>
-                    <td><span class="label-status putih">SELESAI</span></td>
-                  </tr>
+                  {% else %}
+                  <tr><td colspan="4" class="text-secondary small py-4 text-center">Belum ada keluhan.</td></tr>
+                  {% endfor %}
                 </tbody>
               </table>
             </div>
@@ -117,55 +132,93 @@
         </div>
       </div>
 
-      <!-- ===== DETAIL KELUHAN =====
-           DATA: isi dengan keluhan yang dipilih dari tabel di atas -->
+      {% if ns.terpilih %}
       <div class="kartu-dash mb-4" id="detail">
-        <h2 class="judul-kartu">DETAIL KELUHAN: KERAN KAMAR MANDI BOCOR</h2>
+        <h2 class="judul-kartu">DETAIL KELUHAN: {{ ns.terpilih.judul | upper }}</h2>
         <div class="row g-4">
           <div class="col-lg-6">
-            <div class="detail-baris"><span class="nama">Kategori</span><span>Keran bocor</span></div>
-            <div class="detail-baris"><span class="nama">Dibuat</span><span>08 Des 2026, 19.40</span></div>
-            <div class="detail-baris"><span class="nama">Status</span><span class="label-status garis">PROSES</span></div>
-            <div class="detail-baris"><span class="nama">Catatan admin</span><span>Teknisi datang hari Kamis pagi.</span></div>
+            <div class="detail-baris"><span class="nama">Kategori</span><span>{{ ns.terpilih.kategori or '-' }}</span></div>
+            <div class="detail-baris">
+              <span class="nama">Dibuat</span>
+              <span>
+                {% if ns.terpilih.dibuat_pada %}
+                  {{ "%02d"|format(ns.terpilih.dibuat_pada.day) }} {{ bulan_pendek[ns.terpilih.dibuat_pada.month] }} {{ ns.terpilih.dibuat_pada.year }}, {{ ns.terpilih.dibuat_pada.strftime('%H.%M') }}
+                {% else %}
+                  -
+                {% endif %}
+              </span>
+            </div>
+            <div class="detail-baris">
+              <span class="nama">Status</span>
+              {% if ns.terpilih.status == 'selesai' %}
+                <span class="label-status putih">SELESAI</span>
+              {% elif ns.terpilih.status == 'proses' %}
+                <span class="label-status garis">PROSES</span>
+              {% else %}
+                <span class="label-status garis">BELUM DIPERBAIKI</span>
+              {% endif %}
+            </div>
+            <div class="detail-baris"><span class="nama">Deskripsi</span><span>{{ ns.terpilih.isi_keluhan }}</span></div>
+            <div class="detail-baris"><span class="nama">Catatan admin</span><span>{{ ns.terpilih.catatan_admin or '-' }}</span></div>
 
-            <!-- DATA: foto keluhan (foto1, foto2, foto3). Ganti tiap <div class="foto-detail"></div>
-                 dengan <img class="foto-detail" src="..." alt="Foto keluhan"> -->
             <div class="row g-2 mt-2">
-              <div class="col-4"><div class="foto-detail"></div></div>
-              <div class="col-4"><div class="foto-detail"></div></div>
-              <div class="col-4"><div class="foto-detail"></div></div>
+              {% for nama_foto in [ns.terpilih.foto1, ns.terpilih.foto2, ns.terpilih.foto3] %}
+                {% if nama_foto %}
+                <div class="col-4">
+                  <a href="{{ url_for('static', filename='uploads/keluhan/' + nama_foto) }}" target="_blank" rel="noopener noreferrer">
+                    <img class="foto-detail" src="{{ url_for('static', filename='uploads/keluhan/' + nama_foto) }}" alt="Foto bukti keluhan">
+                  </a>
+                </div>
+                {% endif %}
+              {% endfor %}
             </div>
           </div>
 
           <div class="col-lg-6">
-            <!-- DATA: titik "aktif" = status sekarang, "selesai" = sudah dilewati, "nanti" = belum -->
             <ul class="alur">
               <li>
-                <span class="titik selesai"></span>
+                <span class="titik {{ 'aktif' if ns.terpilih.status == 'belum_diperbaiki' else 'selesai' }}"></span>
                 <div class="alur-judul">Belum diperbaiki</div>
-                <div class="alur-ket">08 Des 2026, 19.40 · Keluhan tercatat</div>
+                <div class="alur-ket">
+                  {% if ns.terpilih.dibuat_pada %}
+                    {{ "%02d"|format(ns.terpilih.dibuat_pada.day) }} {{ bulan_pendek[ns.terpilih.dibuat_pada.month] }} {{ ns.terpilih.dibuat_pada.year }}, {{ ns.terpilih.dibuat_pada.strftime('%H.%M') }} · Keluhan tercatat
+                  {% else %}
+                    Keluhan tercatat
+                  {% endif %}
+                </div>
               </li>
               <li>
-                <span class="titik aktif"></span>
+                <span class="titik {{ 'aktif' if ns.terpilih.status == 'proses' else ('selesai' if ns.terpilih.status == 'selesai' else 'nanti') }}"></span>
                 <div class="alur-judul">Proses</div>
-                <div class="alur-ket">09 Des 2026, 08.15 · Teknisi dijadwalkan Kamis</div>
+                <div class="alur-ket">
+                  {% if ns.terpilih.status in ('proses', 'selesai') %}
+                    {{ ns.terpilih.catatan_admin or 'Sedang ditangani oleh Admin' }}
+                  {% else %}
+                    Menunggu penanganan Admin
+                  {% endif %}
+                </div>
               </li>
               <li>
-                <span class="titik nanti"></span>
+                <span class="titik {{ 'selesai' if ns.terpilih.status == 'selesai' else 'nanti' }}"></span>
                 <div class="alur-judul">Selesai</div>
-                <div class="alur-ket">Menunggu perbaikan</div>
+                <div class="alur-ket">
+                  {% if ns.terpilih.status == 'selesai' and ns.terpilih.selesai_pada %}
+                    {{ "%02d"|format(ns.terpilih.selesai_pada.day) }} {{ bulan_pendek[ns.terpilih.selesai_pada.month] }} {{ ns.terpilih.selesai_pada.year }}, {{ ns.terpilih.selesai_pada.strftime('%H.%M') }} · Perbaikan selesai
+                  {% else %}
+                    Menunggu perbaikan selesai
+                  {% endif %}
+                </div>
               </li>
             </ul>
           </div>
         </div>
       </div>
-
+      {% endif %}
     </main>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
-    // Foto keluhan: pratinjau, wajib minimal 1, maksimal 3 foto, tiap foto maks. 3 MB
     const formKeluhan = document.getElementById("formKeluhan");
     const inputFoto = document.getElementById("fotoKeluhan");
     const areaFoto = document.getElementById("areaFoto");
@@ -175,7 +228,6 @@
 
     function gambarFoto() {
       areaFoto.innerHTML = "";
-
       fotoTerpilih.forEach(function (file, i) {
         const img = document.createElement("img");
         img.src = URL.createObjectURL(file);
@@ -220,7 +272,6 @@
       sinkronFoto();
     });
 
-    // Keluhan tanpa foto ditolak
     formKeluhan.addEventListener("submit", function (e) {
       if (fotoTerpilih.length === 0) {
         e.preventDefault();
