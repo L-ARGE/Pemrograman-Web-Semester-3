@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keluar Kos - DAIsuki</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+  <link href="css/dashboard.css" rel="stylesheet">
+</head>
+<body>
+
+  <!--
+    CATATAN UNTUK BACKEND
+    Semua data di halaman ini masih contoh (Budi Santoso, kamar B2, dst).
+    Bagian yang perlu diganti data dari database ditandai komentar "DATA:".
+    Atribut name="..." pada form sudah disiapkan; ganti action="#" dengan alamat route-nya.
+    Isian rencana tanggal keluar dan alasan belum punya kolom di tabel (perlu tabel/kolom baru).
+  -->
+
+  <!-- ===== TOP BAR ===== -->
+  <header class="dash-topbar">
+    <a class="navbar-brand fw-bold text-white text-decoration-none" href="#"><i class="bi bi-house-door me-2 aksen"></i>DAIsuki</a>
+    <div class="d-flex align-items-center gap-3">
+      <!-- DATA: nama lengkap penghuni · nomor kamar -->
+      <span class="small text-secondary d-none d-md-inline">Budi Santoso · Kamar B2</span>
+      <!-- Ganti href dengan route logout -->
+      <a href="#" class="btn btn-outline-light btn-sm px-3 fw-bold">LOGOUT</a>
+    </div>
+  </header>
+
+  <div class="dash-wrap">
+
+    <!-- ===== SIDEBAR ===== -->
+    <nav class="dash-side" id="menuSamping">
+      <a href="dashboard_penghuni.html">DASHBOARD</a>
+      <a href="pembayaran_penghuni.html">PEMBAYARAN</a>
+      <a href="keluhan_penghuni.html">KELUHAN</a>
+      <a href="keluar_kos_penghuni.html" class="active">KELUAR KOS</a>
+    </nav>
+
+    <main class="dash-main">
+
+      <div class="dash-kepala">
+        <h1 class="fw-bold mb-1">KELUAR KOS</h1>
+        <p class="small text-secondary mb-0">Ajukan keluar kos agar pemilik dapat menutup akun</p>
+      </div>
+
+      <!-- Tempat pesan sukses / error dari server (opsional).
+           Contoh: <div class="alert alert-success py-2 small">Keluhan terkirim.</div>
+           Jenis alert: alert-success, alert-danger, alert-warning -->
+
+      <!-- ===== FORM PENGAJUAN + YANG PERLU DIPASTIKAN ===== -->
+      <div class="row g-4 mb-4">
+
+        <div class="col-lg-6">
+          <form class="kartu-dash h-100" method="POST" action="#" onsubmit="return confirm('Yakin ingin mengajukan keluar kos?');">
+            <h2 class="judul-kartu">AJUKAN KELUAR KOS</h2>
+
+            <label class="label-atas" for="kamar">Kamar</label>
+            <input class="form-control mb-3" id="kamar" name="kamar" value="B2 · Tipe Standar" readonly>   <!-- DATA: nomor kamar & tipe -->
+
+            <label class="label-atas" for="tanggalKeluar">Rencana tanggal keluar</label>
+            <input class="form-control mb-3" type="date" id="tanggalKeluar" name="tanggal_keluar" value="2026-12-31" required>
+
+            <label class="label-atas" for="alasan">Alasan (opsional)</label>
+            <textarea class="form-control mb-3" id="alasan" name="alasan" rows="4" maxlength="255" placeholder="Lulus kuliah dan pindah kota"></textarea>
+
+            <button class="btn btn-aksen w-100 fw-bold py-2" type="submit">AJUKAN KELUAR KOS</button>
+            <p class="small text-secondary mt-3 mb-0">Setelah diajukan, pemilik memeriksa pembayaran dan kondisi kamar sebelum menutup akunmu.</p>
+          </form>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="kartu-dash h-100">
+            <h2 class="judul-kartu">YANG PERLU DIPASTIKAN</h2>
+            <!-- DATA: pakai ikon-cek jika sudah terpenuhi, ikon-awas jika belum -->
+            <ul class="daftar-cek">
+              <li><span class="ikon-cek"><i class="bi bi-check-lg"></i></span><span>Semua sewa sampai bulan keluar sudah Lunas.</span></li>
+              <li><span class="ikon-awas">!</span><span>Pembayaran Desember masih menunggu verifikasi.</span></li>
+              <li><span class="ikon-cek"><i class="bi bi-check-lg"></i></span><span>Tidak ada keluhan fasilitas yang belum selesai karena kerusakan kamu.</span></li>
+              <li><span class="ikon-cek"><i class="bi bi-check-lg"></i></span><span>Kunci dan fasilitas kamar dikembalikan ke pemilik.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== ALUR SETELAH PENGAJUAN =====
+           DATA: titik "aktif" = tahap sekarang, "selesai" = sudah lewat, "nanti" = belum -->
+      <div class="kartu-dash mb-4">
+        <h2 class="judul-kartu">ALUR SETELAH PENGAJUAN</h2>
+        <ul class="alur">
+          <li>
+            <span class="titik selesai"></span>
+            <div class="alur-judul">User mengajukan keluar kos</div>
+            <div class="alur-ket">Tombol Ajukan Keluar Kos pada halaman ini</div>
+          </li>
+          <li>
+            <span class="titik aktif"></span>
+            <div class="alur-judul">Admin memeriksa</div>
+            <div class="alur-ket">Cek kewajiban pembayaran dan kondisi kamar</div>
+          </li>
+          <li>
+            <span class="titik nanti"></span>
+            <div class="alur-judul">Admin menghapus akun</div>
+            <div class="alur-ket">Akun penghuni ditutup</div>
+          </li>
+          <li>
+            <span class="titik nanti"></span>
+            <div class="alur-judul">Kamar menjadi kosong</div>
+            <div class="alur-ket">Kamar B2 kembali tampil sebagai Kosong di halaman publik</div>
+          </li>
+        </ul>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

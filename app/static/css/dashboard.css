@@ -1,0 +1,167 @@
+/* =========================================================
+   DAIsuki - CSS Dashboard Penghuni
+   Dipakai bersama Bootstrap 5 (CDN). Tidak butuh style.css lain.
+   ========================================================= */
+
+/* ---------- Warna & dasar ---------- */
+:root {
+  --bg: #0b1220;
+  --bg2: #111a2c;
+  --panel: #141d2f;
+  --aksen: #e8553a;
+  --garis: rgba(255, 255, 255, 0.15);
+}
+body { background: var(--bg); color: #fff; font-family: "Roboto Condensed", sans-serif; }
+.aksen { color: var(--aksen); }
+.btn-aksen { background: var(--aksen); color: #fff; border-radius: 0; border: 0; }
+.btn-aksen:hover { background: #cf4529; color: #fff; }
+.btn-outline-light { border-radius: 0; }
+
+/* ---------- Top bar ---------- */
+.dash-topbar {
+  height: 72px; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--garis); background: var(--bg);
+}
+
+/* ---------- Susunan: sidebar kiri + isi kanan ---------- */
+.dash-wrap { display: flex; min-height: calc(100vh - 72px); }
+.dash-side { width: 244px; flex-shrink: 0; border-right: 1px solid var(--garis); padding-top: 28px; }
+.dash-side a {
+  display: block; padding: 16px 32px; color: #c9d0de; text-decoration: none;
+  font-weight: 700; letter-spacing: 1px; font-size: .9rem; border-left: 3px solid transparent;
+}
+.dash-side a:hover { color: #fff; }
+.dash-side a.active { color: #fff; border-left-color: var(--aksen); background: linear-gradient(90deg, rgba(232,85,58,.15), transparent); }
+.dash-main { flex: 1; padding: 36px 44px 60px; min-width: 0; }
+.dash-main [id] { scroll-margin-top: 20px; }
+.dash-kepala { border-bottom: 1px solid var(--garis); padding-bottom: 20px; margin-bottom: 28px; }
+.dash-kepala h1 { font-size: 2.6rem; letter-spacing: 1px; }
+
+/* ---------- Pengingat pembayaran ---------- */
+.pengingat { background: var(--panel); border: 1px solid var(--garis); border-left: 3px solid var(--aksen); padding: 1.1rem 1.4rem; }
+
+/* ---------- Kotak ringkasan ---------- */
+.stat-kotak { border: 1px solid var(--garis); background: var(--panel); padding: 1.3rem; height: 100%; }
+.stat-kotak.utama { border-top: 2px solid var(--aksen); }
+.stat-label { font-size: .7rem; letter-spacing: 1.5px; text-transform: uppercase; color: #9aa3b5; }
+.stat-angka { font-size: 2.4rem; font-weight: 700; line-height: 1.1; margin: .3rem 0; }
+
+/* ---------- Kartu isi ---------- */
+.kartu-dash { background: var(--panel); border: 1px solid var(--garis); padding: 1.8rem 1.8rem 1.6rem; }
+.judul-kartu { font-size: 1.35rem; font-weight: 700; padding-bottom: .8rem; margin-bottom: 1.4rem; border-bottom: 1px solid var(--garis); position: relative; }
+.judul-kartu::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 56px; height: 2px; background: var(--aksen); }
+.kartu-dash label:not(.upload-kotak) { display: block; margin-bottom: .35rem; }
+
+/* ---------- Isian form gelap ---------- */
+.kartu-dash .form-control, .kartu-dash .form-select {
+  background-color: #1a2336; color: #fff; border-radius: 0; border-color: var(--garis); padding: .7rem .8rem; color-scheme: dark;
+}
+.kartu-dash .form-control::placeholder { color: #8892a6; }
+.kartu-dash .form-control:focus, .kartu-dash .form-select:focus { box-shadow: none; border-color: var(--aksen); }
+.kartu-dash .form-select option { background-color: #1a2336; color: #fff; }
+
+/* ---------- Unggah bukti & foto keluhan ---------- */
+.upload-kotak {
+  display: block; text-align: center; padding: 1.1rem; margin-bottom: 0; cursor: pointer;
+  border: 1px dashed rgba(255,255,255,.35); color: #c9d0de; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.upload-kotak:hover { border-color: var(--aksen); }
+.area-foto { display: flex; gap: 12px; flex-wrap: wrap; }
+.area-foto .thumb { width: 76px; height: 76px; object-fit: cover; border: 1px solid var(--garis); cursor: pointer; }
+.area-foto .tambah-foto { width: 76px; height: 76px; background: transparent; color: #fff; font-size: 1.6rem; border: 1px dashed rgba(255,255,255,.4); }
+.area-foto .tambah-foto:hover { border-color: var(--aksen); }
+.info-foto { font-size: .7rem; letter-spacing: 1px; text-transform: uppercase; color: #9aa3b5; }
+
+/* ---------- Tabel ---------- */
+.tabel-dash { --bs-table-bg: transparent; --bs-table-color: #fff; --bs-table-border-color: var(--garis); font-size: .85rem; }
+.tabel-dash th { font-size: .7rem; letter-spacing: 1.5px; text-transform: uppercase; color: #9aa3b5; font-weight: 400; border-bottom-width: 1px; }
+.tabel-dash td { padding-top: .8rem; padding-bottom: .8rem; }
+
+/* ---------- Label status ----------
+   .garis  = menunggu / proses   (kotak garis putih)
+   .putih  = lunas / selesai     (kotak putih)
+   .merah  = ditolak             (kotak merah)                 */
+.label-status { display: inline-block; font-size: .68rem; font-weight: 700; letter-spacing: 1px; padding: 4px 10px; white-space: nowrap; }
+.label-status.garis { border: 1px solid #fff; color: #fff; }
+.label-status.putih { background: #fff; color: var(--bg); border: 1px solid #fff; }
+.label-status.merah { background: var(--aksen); color: #fff; border: 1px solid var(--aksen); }
+
+/* ---------- Keluar kos ---------- */
+.keluar-kos { border-top: 1px solid var(--garis); margin-top: 1.5rem; padding-top: 1.2rem; }
+
+/* ---------- Layar kecil: sidebar jadi menu mendatar ---------- */
+@media (max-width: 991px) {
+  .dash-wrap { flex-direction: column; }
+  .dash-side { width: 100%; display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--garis); padding-top: 0; }
+  .dash-side a { padding: 14px 20px; white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; }
+  .dash-side a.active { border-bottom-color: var(--aksen); background: none; }
+  .dash-main { padding: 24px 16px 48px; }
+  .dash-topbar { padding: 0 1rem; }
+  .dash-kepala h1 { font-size: 2rem; }
+}
+
+
+/* =========================================================
+   Tambahan untuk halaman Pembayaran, Keluhan, Keluar Kos
+   ========================================================= */
+
+/* Label form kecil huruf besar */
+.kartu-dash .label-atas { font-size: .7rem; letter-spacing: 1.5px; text-transform: uppercase; color: #9aa3b5; }
+
+/* Kotak info (Non tunai / Tunai) */
+.kotak-info { border: 1px solid var(--garis); padding: 1.1rem 1.3rem; }
+.kotak-info.menonjol { border-color: var(--aksen); background: rgba(232, 85, 58, .08); }
+.kotak-info .judul-info { font-size: 1.15rem; font-weight: 700; text-transform: uppercase; margin-bottom: .35rem; }
+
+/* Deretan label status (legenda) */
+.deret-label { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Daftar centang / peringatan */
+.daftar-cek { list-style: none; padding: 0; margin: 0; }
+.daftar-cek li { display: flex; align-items: flex-start; gap: 14px; padding: .85rem 0; border-bottom: 1px solid var(--garis); }
+.ikon-cek, .ikon-awas {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
+  display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700;
+}
+.ikon-cek { background: #fff; color: var(--bg); }
+.ikon-awas { background: var(--aksen); color: #fff; }
+
+/* Tombol kecil di tabel (Lihat struk / Unggah ulang) */
+.btn-kecil {
+  display: inline-block; font-size: .68rem; font-weight: 700; letter-spacing: 1px; padding: 5px 10px;
+  border: 1px solid #fff; color: #fff; background: transparent; text-decoration: none; white-space: nowrap;
+}
+.btn-kecil:hover { background: #fff; color: var(--bg); }
+.btn-kecil.merah { background: var(--aksen); border-color: var(--aksen); }
+.btn-kecil.merah:hover { background: #cf4529; border-color: #cf4529; color: #fff; }
+
+/* Judul keluhan yang bisa diklik */
+.tabel-dash a.judul-link { color: #fff; text-decoration: none; }
+.tabel-dash a.judul-link:hover { text-decoration: underline; color: var(--aksen); }
+
+/* Detail keluhan: pasangan nama - isi */
+.detail-baris { display: flex; gap: 1rem; padding: .35rem 0; align-items: center; }
+.detail-baris .nama { width: 130px; flex-shrink: 0; font-size: .7rem; letter-spacing: 1.5px; text-transform: uppercase; color: #9aa3b5; }
+
+/* Foto detail keluhan (div cadangan atau <img>) */
+.foto-detail {
+  width: 100%; height: 120px; object-fit: cover; display: block;
+  background: linear-gradient(135deg, #3a4150, #1d2433); border: 1px solid var(--garis);
+}
+
+/* Garis waktu (timeline) vertikal */
+.alur { list-style: none; padding: 0; margin: 0; }
+.alur li { position: relative; padding-left: 44px; padding-bottom: 26px; }
+.alur li:last-child { padding-bottom: 0; }
+.alur li::before { content: ""; position: absolute; left: 10px; top: 24px; bottom: -2px; width: 1px; background: rgba(255,255,255,.3); }
+.alur li:last-child::before { display: none; }
+.alur .titik { position: absolute; left: 0; top: 2px; width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; }
+.alur .titik.selesai { background: #fff; }
+.alur .titik.aktif { background: var(--aksen); box-shadow: 0 0 0 4px rgba(232, 85, 58, .3); }
+.alur .titik.nanti { background: var(--bg); border: 2px solid #3a4458; }
+.alur .alur-judul { font-weight: 700; text-transform: uppercase; font-size: 1.05rem; letter-spacing: .5px; line-height: 1.3; }
+.alur .alur-ket { font-size: .8rem; color: #9aa3b5; }
+
+@media (max-width: 575px) {
+  .detail-baris { flex-direction: column; align-items: flex-start; gap: .1rem; }
+}
