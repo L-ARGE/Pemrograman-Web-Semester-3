@@ -11,8 +11,3 @@ class Config:
     DB_USER = os.environ.get("DB_USER", "postgres")
     DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
     NOMOR_WA_ADMIN = os.environ.get("NOMOR_WA_ADMIN", "6281234567890")
-<<<<<<< HEAD
-    
-=======
-    
->>>>>>> 2019ba0c089832d4dd392a24d18c3692b5f37b90
