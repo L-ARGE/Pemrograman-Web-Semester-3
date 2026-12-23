@@ -43,13 +43,12 @@ def password_cocok(tersimpan, input_password):
 @app.route("/")
 def index():
     daftar_kamar = []
-    nomor_wa = app.config.get("NOMOR_WA_ADMIN", "6281234567890")
     try:
         with get_db_connection() as connection:
             with connection.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     """
-                    SELECT id, nomor_kamar, harga::int AS harga, status
+                    SELECT id, nomor_kamar, harga::int AS harga, fasilitas, status
                     FROM kamar
                     ORDER BY nomor_kamar ASC
                     """
@@ -59,11 +58,7 @@ def index():
         app.logger.exception("Kesalahan saat memuat daftar kamar publik")
         flash("Gagal memuat ketersediaan kamar.", "danger")
 
-    return render_template(
-        "beranda.html",
-        daftar_kamar=daftar_kamar,
-        nomor_wa=nomor_wa
-    )
+    return render_template("beranda.html", daftar_kamar=daftar_kamar)
 
 
 # Login Admin dan Penghuni
@@ -524,7 +519,8 @@ def admin_kamar():
                         p.nama_lengkap AS nama_penghuni
                     FROM kamar k
                     LEFT JOIN pengguna p
-                        ON p.kamar_id = k.id AND p.status_akun = 'aktif'
+                        ON p.kamar_id = k.id
+                        AND p.status_akun IN ('aktif', 'pengajuan_keluar')
                     ORDER BY k.nomor_kamar ASC
                     """
                 )
@@ -553,13 +549,14 @@ def ubah_status_kamar(kamar_id):
                     cur.execute(
                         """
                         SELECT id FROM pengguna
-                        WHERE kamar_id = %s AND status_akun = 'aktif'
+                        WHERE kamar_id = %s
+                        AND status_akun IN ('aktif', 'pengajuan_keluar')
                         """,
                         (kamar_id,),
                     )
                     if cur.fetchone():
                         flash(
-                            "Kamar masih ditempati penghuni aktif. Nonaktifkan akun penghuni terlebih dahulu.",
+                            "Kamar masih ditempati penghuni aktif atau sedang mengajukan keluar. Nonaktifkan akun penghuni terlebih dahulu.",
                             "warning",
                         )
                         return redirect(url_for("admin_kamar"))
@@ -837,6 +834,10 @@ def update_keluhan_admin(keluhan_id):
                     return redirect(url_for("admin_keluhan"))
 
                 status_lama = keluhan["status"]
+                if status_lama == "selesai":
+                    flash("Keluhan sudah berstatus Selesai dan tidak dapat diubah lagi.", "info")
+                    return redirect(url_for("admin_keluhan"))
+
                 status_diizinkan = TRANSISI_STATUS_KELUHAN.get(status_lama, set())
 
                 if status_baru not in status_diizinkan:
@@ -852,7 +853,10 @@ def update_keluhan_admin(keluhan_id):
                     SET status = %s,
                         catatan_admin = %s,
                         admin_id = %s,
-                        selesai_pada = CASE WHEN %s = 'selesai' THEN NOW() ELSE selesai_pada END
+                        selesai_pada = CASE
+                            WHEN %s = 'selesai' AND selesai_pada IS NULL THEN NOW()
+                            ELSE selesai_pada
+                        END
                     WHERE id = %s
                     """,
                     (status_baru, catatan_admin or None, session["user_id"], status_baru, keluhan_id),
@@ -1159,6 +1163,26 @@ def catat_pembayaran_tunai():
 
                 cur.execute(
                     """
+                    SELECT id, status FROM pembayaran
+                    WHERE pengguna_id = %s
+                    AND periode_bulan = %s
+                    AND status IN ('menunggu_verifikasi', 'lunas')
+                    """,
+                    (int(pengguna_id), tanggal_periode),
+                )
+                pembayaran_ada = cur.fetchone()
+                if pembayaran_ada:
+                    if pembayaran_ada["status"] == "lunas":
+                        flash("Pembayaran untuk periode tersebut sudah berstatus lunas.", "warning")
+                    else:
+                        flash(
+                            "Ada bukti transfer untuk periode tersebut yang sedang menunggu verifikasi. Verifikasi atau tolak terlebih dahulu.",
+                            "warning",
+                        )
+                    return redirect(url_for("admin_pembayaran"))
+
+                cur.execute(
+                    """
                     INSERT INTO pembayaran (
                         pengguna_id, jumlah, metode_pembayaran,
                         status, periode_bulan, admin_id
@@ -1196,6 +1220,9 @@ def ajukan_keluar_kos():
         alasan_keluar = request.form.get("alasan_keluar", "").strip()
         if not alasan_keluar:
             flash("Alasan keluar kos wajib diisi.", "danger")
+            return redirect(url_for("ajukan_keluar_kos"))
+        elif len(alasan_keluar) > 255:
+            flash("Alasan keluar kos maksimal 255 karakter.", "danger")
             return redirect(url_for("ajukan_keluar_kos"))
 
         try:
