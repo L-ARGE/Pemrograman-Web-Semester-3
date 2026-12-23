@@ -1,5 +1,4 @@
 import os
-import uuid
 import secrets
 from datetime import date, datetime, timedelta
 from flask import (
@@ -423,7 +422,7 @@ def dashboard():
                 keluhan_aktif = cur.fetchone()["total"]
 
                 return render_template(
-                    "dashboard.html",
+                    "dashboard_penghuni.html",
                     info_hunian=info_hunian,
                     pengingat=pengingat,
                     pembayaran_terakhir=pembayaran_terakhir,
@@ -432,8 +431,13 @@ def dashboard():
     except Exception:
         app.logger.exception("Kesalahan saat memuat dashboard")
         flash("Gagal memuat data dashboard.", "danger")
+        template_dashboard = (
+            "dashboard.html"
+            if session.get("role") == "admin"
+            else "dashboard_penghuni.html"
+        )
         return render_template(
-            "dashboard.html",
+            template_dashboard,
             total_kosong=0,
             total_terisi=0,
             bayar_pending=0,
@@ -730,7 +734,7 @@ def keluhan_penghuni():
         app.logger.exception("Kesalahan saat memuat daftar keluhan penghuni")
         flash("Gagal memuat riwayat keluhan.", "danger")
 
-    return render_template("keluhan.html", daftar_keluhan=daftar_keluhan)
+    return render_template("keluhan_penghuni.html", daftar_keluhan=daftar_keluhan)
 
 
 # F-ADM-04: Kelola Keluhan Penghuni oleh Admin
@@ -938,7 +942,7 @@ def pembayaran_penghuni():
         flash("Gagal memuat data pembayaran.", "danger")
 
     return render_template(
-        "pembayaran.html",
+        "pembayaran_penghuni.html",
         info_tagihan=info_tagihan,
         riwayat_pembayaran=riwayat_pembayaran,
     )
@@ -1135,36 +1139,71 @@ def catat_pembayaran_tunai():
     return redirect(url_for("admin_pembayaran"))
 
 # F-USR-10: Pengajuan Keluar Kos oleh Penghuni
-@app.route("/keluar-kos", methods=["POST"])
+@app.route("/keluar-kos", methods=["GET", "POST"])
 @login_required
 def ajukan_keluar_kos():
     if session.get("role") != "user":
         flash("Halaman ini khusus penghuni kos.", "danger")
         return redirect(url_for("dashboard"))
 
-    alasan_keluar = request.form.get("alasan_keluar", "").strip()
-    if not alasan_keluar:
-        flash("Alasan keluar kos wajib diisi.", "danger")
-        return redirect(url_for("dashboard"))
+    if request.method == "POST":
+        alasan_keluar = request.form.get("alasan_keluar", "").strip()
+        if not alasan_keluar:
+            flash("Alasan keluar kos wajib diisi.", "danger")
+            return redirect(url_for("ajukan_keluar_kos"))
 
+        try:
+            with get_db_connection() as connection:
+                with connection.cursor() as cur:
+                    cur.execute(
+                        """
+                        UPDATE pengguna
+                        SET status_akun = 'pengajuan_keluar',
+                            alasan_keluar = %s
+                        WHERE id = %s AND status_akun = 'aktif'
+                        """,
+                        (alasan_keluar, session["user_id"]),
+                    )
+                    berhasil_update = cur.rowcount > 0
+
+            if berhasil_update:
+                flash("Pengajuan keluar kos berhasil dikirim dan menunggu konfirmasi Admin.", "success")
+            else:
+                flash("Pengajuan keluar kos sudah dikirim sebelumnya atau akun tidak aktif.", "warning")
+        except Exception:
+            app.logger.exception("Kesalahan saat mengajukan keluar kos")
+            flash("Gagal mengirim pengajuan keluar kos.", "danger")
+
+        return redirect(url_for("ajukan_keluar_kos"))
+
+    info_hunian = None
+    pengingat = None
     try:
         with get_db_connection() as connection:
-            with connection.cursor() as cur:
+            with connection.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     """
-                    UPDATE pengguna
-                    SET status_akun = 'pengajuan_keluar',
-                        alasan_keluar = %s
-                    WHERE id = %s AND status_akun = 'aktif'
+                    SELECT k.nomor_kamar, k.harga, k.fasilitas,
+                           p.tanggal_mulai_huni, p.tanggal_jatuh_tempo,
+                           p.status_akun, p.alasan_keluar
+                    FROM pengguna p
+                    JOIN kamar k ON p.kamar_id = k.id
+                    WHERE p.id = %s
                     """,
-                    (alasan_keluar, session["user_id"]),
+                    (session["user_id"],),
                 )
-        flash("Pengajuan keluar kos berhasil dikirim dan menunggu konfirmasi Admin.", "success")
+                info_hunian = cur.fetchone()
+                if info_hunian:
+                    pengingat = cek_pengingat_jatuh_tempo(info_hunian["tanggal_jatuh_tempo"])
     except Exception:
-        app.logger.exception("Kesalahan saat mengajukan keluar kos")
-        flash("Gagal mengirim pengajuan keluar kos.", "danger")
+        app.logger.exception("Kesalahan saat memuat halaman keluar kos")
+        flash("Gagal memuat informasi hunian.", "danger")
 
-    return redirect(url_for("dashboard"))
+    return render_template(
+        "keluar_kos_penghuni.html",
+        info_hunian=info_hunian,
+        pengingat=pengingat,
+    )
 
 
 # F-ADM-07 & BR-09: Kelola Penghuni & Tutup Akun Penghuni Keluar
