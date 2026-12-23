@@ -17,11 +17,7 @@ footer %}LOGIN{% endblock %} {% block konten %}
 
       {% for kategori, isi in get_flashed_messages(with_categories=true) %}
       <div class="alert alert-{{ kategori }} py-2 small">{{ isi }}</div>
-      {% endfor %} {% if pesan_login %}
-      <div class="alert alert-{{ pesan_login[0] }} py-2 small">
-        {{ pesan_login[1] }}
-      </div>
-      {% endif %}
+      {% endfor %}
 
       <label for="loginUsername">Username</label>
       <input

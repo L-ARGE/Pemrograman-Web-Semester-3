@@ -32,36 +32,73 @@
           <span class="navbar-toggler-icon"></span>
         </button>
 
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <div class="collapse navbar-collapse" id="navbarUtama">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
             <li class="nav-item">
-              <a class="nav-link {{ 'active' if request.endpoint == 'dashboard' }}" href="{{ url_for('dashboard') }}">Dashboard</a>
+              <a
+                class="nav-link {{ 'active' if request.endpoint == 'dashboard' }}"
+                href="{{ url_for('dashboard') }}"
+                >Dashboard</a
+              >
             </li>
 
             {% if session.get('role') == 'admin' %}
             <li class="nav-item">
-              <a class="nav-link {{ 'active' if request.endpoint == 'admin_kamar' }}" href="{{ url_for('admin_kamar') }}">Kelola Kamar</a>
+              <a
+                class="nav-link {{ 'active' if request.endpoint == 'admin_kamar' }}"
+                href="{{ url_for('admin_kamar') }}"
+                >Kelola Kamar</a
+              >
             </li>
             <li class="nav-item">
-              <a class="nav-link {{ 'active' if request.endpoint == 'admin_token' }}" href="{{ url_for('admin_token') }}">Kelola Token</a>
+              <a
+                class="nav-link {{ 'active' if request.endpoint == 'admin_token' }}"
+                href="{{ url_for('admin_token') }}"
+                >Kelola Token</a
+              >
             </li>
             <li class="nav-item">
-              <a class="nav-link {{ 'active' if request.endpoint == 'admin_pembayaran' }}" href="{{ url_for('admin_pembayaran') }}">Verifikasi Pembayaran</a>
+              <a
+                class="nav-link {{ 'active' if request.endpoint == 'admin_pembayaran' }}"
+                href="{{ url_for('admin_pembayaran') }}"
+                >Verifikasi Pembayaran</a
+              >
             </li>
             <li class="nav-item">
-              <a class="nav-link {{ 'active' if request.endpoint == 'admin_keluhan' }}" href="{{ url_for('admin_keluhan') }}">Penanganan Keluhan</a>
+              <a
+                class="nav-link {{ 'active' if request.endpoint == 'admin_keluhan' }}"
+                href="{{ url_for('admin_keluhan') }}"
+                >Penanganan Keluhan</a
+              >
             </li>
             <li class="nav-item">
-              <a class="nav-link {{ 'active' if request.endpoint == 'admin_penghuni' }}" href="{{ url_for('admin_penghuni') }}">Kelola Penghuni</a>
+              <a
+                class="nav-link {{ 'active' if request.endpoint == 'admin_penghuni' }}"
+                href="{{ url_for('admin_penghuni') }}"
+                >Kelola Penghuni</a
+              >
             </li>
             {% elif session.get('role') == 'user' %}
             <li class="nav-item">
-              <a class="nav-link {{ 'active' if request.endpoint == 'pembayaran_penghuni' }}" href="{{ url_for('pembayaran_penghuni') }}">Pembayaran Sewa</a>
+              <a
+                class="nav-link {{ 'active' if request.endpoint == 'pembayaran_penghuni' }}"
+                href="{{ url_for('pembayaran_penghuni') }}"
+                >Pembayaran Sewa</a
+              >
             </li>
             <li class="nav-item">
-              <a class="nav-link {{ 'active' if request.endpoint == 'keluhan_penghuni' }}" href="{{ url_for('keluhan_penghuni') }}">Laporan Keluhan</a>
+              <a
+                class="nav-link {{ 'active' if request.endpoint == 'keluhan_penghuni' }}"
+                href="{{ url_for('keluhan_penghuni') }}"
+                >Laporan Keluhan</a
+              >
             </li>
             <li class="nav-item">
-              <a class="nav-link {{ 'active' if request.endpoint == 'ajukan_keluar_kos' }}" href="{{ url_for('ajukan_keluar_kos') }}">Keluar Kos</a>
+              <a
+                class="nav-link {{ 'active' if request.endpoint == 'ajukan_keluar_kos' }}"
+                href="{{ url_for('ajukan_keluar_kos') }}"
+                >Keluar Kos</a
+              >
             </li>
             {% endif %}
           </ul>
