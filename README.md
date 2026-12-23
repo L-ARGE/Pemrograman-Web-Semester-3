@@ -160,14 +160,18 @@ Pengelolaan operasional kos secara manual melalui buku catatan atau grup pesan s
 ```text
 Pemrograman-Web-Semester-3/
 ├── app/
-│   ├── static/          # Aset CSS, JavaScript, dan gambar
-│   ├── templates/       # Template halaman HTML (Jinja2)
-│   ├── __init__.py      # Inisialisasi aplikasi Flask & konfigurasi
-│   └── routes.py        # Definisi rute halaman, autentikasi, dan logika aplikasi
+│   ├── static/          # Aset CSS, JavaScript, gambar, dan folder unggahan berkas
+│   ├── templates/       # Template halaman HTML dengan Jinja2
+│   ├── __init__.py      # Inisialisasi aplikasi Flask dan konfigurasi
+│   ├── decorators.py    # Decorator pemeriksaan sesi login pengguna
+│   ├── routes.py        # Definisi rute halaman, API, autentikasi, dan logika aplikasi
+│   └── utils.py         # Fungsi pembantu validasi unggahan, pengingat, dan status tagihan
 ├── .env.example         # Contoh variabel lingkungan untuk konfigurasi lokal
-├── .gitignore           # Daftar file dan folder yang diabaikan oleh Git
-├── config.py            # Pembacaan konfigurasi dari file .env
+├── .gitignore           # Daftar berkas dan folder yang diabaikan oleh Git
+├── README.md            # Dokumentasi proyek dan spesifikasi sistem
+├── config.py            # Pembacaan konfigurasi dari berkas .env
 ├── database.py          # Fungsi koneksi ke database PostgreSQL
+├── db_kost.sql          # Skema tabel dan relasi database PostgreSQL
 ├── requirements.txt     # Daftar pustaka Python yang dibutuhkan
-├── run.py               # File utama untuk menjalankan server Flask
-└── db_kost.sql              # Skema tabel dan relasi database PostgreSQL
+├── run.py               # Berkas utama untuk menjalankan server Flask
+└── seed.py              # Skrip pengisian data awal akun Admin dan kamar contoh
