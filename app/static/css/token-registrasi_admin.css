@@ -1,0 +1,7 @@
+.duo{display:grid;grid-template-columns:440fr 484fr;gap:24px}
+.note{background:var(--input);border:1px solid var(--line);border-left:4px solid var(--acc);padding:12px 16px;color:var(--muted);font-size:13px;margin-bottom:24px}
+.mail{background:var(--input);border:1px solid #566172;padding:20px 22px;font-size:13px}
+.mail div{display:flex;justify-content:space-between}
+.mail hr{border:0;border-top:1px dashed var(--muted);margin:11px 0}
+.mail strong{display:block;text-align:center;font-size:20px;letter-spacing:2px;margin:10px 0}
+@media(max-width:1000px){.duo{grid-template-columns:1fr}}

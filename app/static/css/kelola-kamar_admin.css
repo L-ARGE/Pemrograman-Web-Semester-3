@@ -1,0 +1,10 @@
+.kamar-grid{display:grid;grid-template-columns:minmax(0,1fr) 342px;gap:24px;align-items:start}
+#rows td{padding:10px 9px;font-size:13px;white-space:normal}
+#rows td:last-child{width:92px}
+#rows .btn{display:block;text-align:left}
+th{padding:10px 9px}
+.pager{display:flex;justify-content:space-between;margin-top:16px;color:var(--muted);font-size:13px}
+.pager button{background:none;border:0;color:var(--muted);cursor:pointer;padding:0 5px}
+.pager button.on{color:var(--acc);font-weight:700}
+.extra{margin-top:10px}
+@media(max-width:1100px){.kamar-grid{grid-template-columns:1fr}}

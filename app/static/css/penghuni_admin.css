@@ -1,0 +1,23 @@
+.banner{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);padding:16px 24px;margin-bottom:24px}
+.banner:empty{display:none}
+.banner b{display:block;font-size:17px;text-transform:uppercase}
+.banner span{color:var(--muted)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.info div{display:flex;gap:40px;margin-bottom:12px}
+.info span:first-child{width:90px;flex:none;font-size:12px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+.check li.no::before{content:'!';background:var(--acc);color:#fff}
+.check li{cursor:default}
+.check li[data-kondisi]{cursor:pointer}
+.aksi2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.aksi2 .btn{height:68px;font-size:15px}
+.aksi2 .btn.acc{background:var(--acc)}
+.tl{list-style:none;position:relative;margin-top:6px}
+.tl::before{content:'';position:absolute;left:10px;top:12px;bottom:30px;width:2px;background:var(--line)}
+.tl li{position:relative;padding:0 0 22px 40px}
+.tl li::before{content:'';position:absolute;left:0;top:2px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
+.tl li.a::before{background:#fff;border-color:#fff}
+.tl li.b::before{background:var(--acc);border-color:var(--acc);box-shadow:0 0 0 4px #e9543f44}
+.tl b{display:block;font-size:17px;text-transform:uppercase}
+.tl span{color:var(--muted);font-size:13px}
+.empty{color:var(--muted)}
+@media(max-width:1000px){.split{grid-template-columns:1fr}}

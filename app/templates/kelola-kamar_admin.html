@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelola Kamar - E-KOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/global_admin.css">
+<link rel="stylesheet" href="css/kelola-kamar_admin.css">
+</head>
+<body data-page="kelola-kamar">
+<header></header>
+<div class="layout">
+<aside></aside>
+<main>
+<h1>Kelola Kamar</h1>
+<p class="sub">Kelola data dan status kamar</p>
+<section class="stats" id="stats"></section>
+<div class="kamar-grid">
+<section class="panel"><div class="head"><h2>Daftar Kamar</h2></div>
+<div class="scroll"><table><thead><tr><th>Kamar</th><th>Tipe</th><th>Harga/Bulan</th><th>Status</th><th>Penghuni</th><th>Aksi</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="pager"><span id="info"></span><span id="pages"></span></div></section>
+<div>
+<section class="panel"><div class="head"><h2>Tambah / Edit Kamar</h2></div>
+<form id="form" novalidate>
+<label class="label">Kode kamar<input class="field" id="kode" placeholder="A9" maxlength="3"></label>
+<label class="label">Tipe<select class="field" id="tipe"><option>Hemat</option><option selected>Standar</option><option>Nyaman</option></select></label>
+<label class="label">Harga per bulan<input class="field" id="harga" type="number" min="1" placeholder="1000000"></label>
+<label class="label">Status<select class="field" id="status"><option>Kosong</option><option>Terisi</option></select></label>
+<button class="btn acc big">Simpan Kamar</button>
+<div class="extra"><button type="button" class="btn" id="batal">Reset Form</button> <button type="button" class="btn danger" id="hapus" hidden>Hapus Kamar</button></div>
+</form></section>
+<section class="panel"><div class="head"><h2>Catatan</h2></div><ul class="check"><li>Satu kamar hanya dihuni satu akun aktif.</li><li>Status berubah otomatis saat registrasi dan saat akun dihapus.</li></ul></section>
+</div></div>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<script src="js/data_admin.js"></script>
+<script src="js/global_admin.js"></script>
+<script src="js/kelola-kamar_admin.js"></script>
+</body>
+</html>

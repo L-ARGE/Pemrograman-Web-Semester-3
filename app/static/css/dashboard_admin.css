@@ -1,0 +1,17 @@
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-bottom:24px}
+.stat{padding:19px 22px;min-height:129px;color:var(--muted);font-size:13px}
+.stat:first-child{border-top:2px solid var(--acc)}
+.stat small{font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.stat b{display:block;color:#fff;font-size:40px;line-height:1.3}
+.stat b.hot{color:var(--acc)}
+#filter{background:var(--card);border:0;color:var(--muted);font:700 13px 'Roboto Condensed'}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.rooms{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.room{height:61px;border:1px solid #566172;text-align:center;padding-top:11px;font-size:16px}
+.room small{display:block;font-size:11px}
+.room.kosong{background:var(--acc);border-color:var(--acc)}
+#formToken{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.full{grid-column:1/-1}
+.exit{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--muted);padding-top:14px}
+@media(max-width:1100px){.stats{grid-template-columns:1fr 1fr}.bottom{grid-template-columns:1fr}}
+@media(max-width:600px){.stats,#formToken{grid-template-columns:1fr}.rooms{grid-template-columns:repeat(3,1fr)}}

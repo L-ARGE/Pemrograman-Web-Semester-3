@@ -1,0 +1,42 @@
+`<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Admin - E-KOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/global_admin.css">
+<link rel="stylesheet" href="css/dashboard_admin.css">
+</head>
+<body data-page="dashboard">
+<header></header>
+<div class="layout">
+<aside></aside>
+<main>
+  <h1>Dashboard Admin</h1>
+  <p class="sub">Pantau kamar, pembayaran, dan keluhan dalam satu tempat</p>
+  <section class="stats" id="stats"></section>
+  <section class="panel"><div class="head"><h2>Verifikasi Pembayaran</h2></div>
+    <div class="scroll"><table><thead><tr><th>Penghuni</th><th>Kamar</th><th>Pembayaran</th><th>Bukti</th><th>Aksi</th></tr></thead><tbody id="bayar"></tbody></table></div></section>
+  <section class="panel"><div class="head"><h2>Kelola Keluhan</h2>
+    <select id="filter" aria-label="Filter keluhan"><option value="">FILTER: SEMUA</option><option>Belum Diperbaiki</option><option>Proses</option><option>Selesai</option></select></div>
+    <div class="scroll"><table><thead><tr><th>Kamar</th><th>Keluhan</th><th>Foto</th><th>Status</th><th>Ubah status (hanya maju)</th></tr></thead><tbody id="keluhan"></tbody></table></div></section>
+  <div class="bottom">
+    <section class="panel"><div class="head"><h2>Status Kamar</h2><a class="btn acc" href="kelola-kamar_admin.html">Tambah Kamar</a></div><div class="rooms" id="rooms"></div></section>
+    <section class="panel"><div class="head"><h2>Buat Token Registrasi</h2></div>
+      <form id="formToken" novalidate>
+        <input class="field" id="email" type="email" placeholder="Email calon penghuni" aria-label="Email">
+        <select class="field" id="kamar" aria-label="Kamar kosong"></select>
+        <select class="field full" id="masa" aria-label="Masa berlaku"><option value="3">Berlaku 3 hari</option><option value="7" selected>Berlaku 7 hari sejak dibuat</option><option value="14">Berlaku 14 hari</option></select>
+        <button class="btn acc big full">Buat &amp; Kirim Token ke Email</button>
+      </form>
+      <div id="keluar"></div></section>
+  </div>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<script src="js/data_admin.js"></script>
+<script src="js/global_admin.js"></script>
+<script src="js/dashboard_admin.js"></script>
+</body>
+</html>

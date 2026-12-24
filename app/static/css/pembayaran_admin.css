@@ -1,0 +1,20 @@
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+.filters .btn{height:40px;padding:0 18px}
+.filters .btn.on{background:var(--acc);border-color:var(--acc)}
+tbody tr[data-id]{cursor:pointer}
+tbody tr.sel{background:#1b2533}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.bukti{border:1px solid #566172;background:var(--input);padding:22px;min-height:220px;margin-bottom:20px}
+.bukti h3{font-size:14px;letter-spacing:1px;border-bottom:1px solid var(--acc);padding-bottom:8px;margin-bottom:10px}
+.bukti div,.info div{display:flex;justify-content:space-between;padding:2px 0}
+.info div{justify-content:flex-start;gap:60px;margin-bottom:8px}
+.info span:first-child{width:90px;font-size:12px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+.aksi2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.aksi2 .btn{height:47px;font-size:15px}
+.aksi2 .btn:disabled{opacity:.4;cursor:not-allowed}
+h3{font-size:18px;color:var(--muted);font-weight:400;margin:22px 0 12px}
+#struk{border:1px solid #566172;background:var(--input);padding:18px 22px;margin-bottom:12px}
+#struk h4{text-align:center;font-size:19px;letter-spacing:1px;margin-bottom:10px}
+#struk div{display:flex;justify-content:space-between;padding:2px 0}
+@media(max-width:1000px){.duo{grid-template-columns:1fr}}
+@media print{body *{visibility:hidden}#struk,#struk *{visibility:visible}#struk{position:absolute;left:0;top:0;width:100%;background:#fff;color:#000;border:0}}
