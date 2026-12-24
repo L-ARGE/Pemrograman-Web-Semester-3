@@ -2,8 +2,8 @@ from werkzeug.security import generate_password_hash
 from database import get_db_connection
 
 admin_awal = {
-    "username": "dangz",
-    "password": "ularkadut69"
+    "username": "admin",
+    "password": "12345678"
 }
 
 data_kamar_awal = {

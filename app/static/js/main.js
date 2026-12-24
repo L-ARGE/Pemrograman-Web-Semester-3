@@ -3,6 +3,16 @@ function rupiah(angka) {
   return "Rp " + Number(angka).toLocaleString("id-ID");
 }
 
+// Mengubah karakter khusus menjadi teks biasa agar aman ditampilkan
+function escapeHtml(teks) {
+  return String(teks ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // Ambil data dari backend Flask (PostgreSQL), fallback ke data.js jika dibuka statis
 const serverData = window.DATA_SERVER || {};
 const nomorWaAktif = serverData.nomorWa || NOMOR_WA;
@@ -10,7 +20,8 @@ const dataKamar = Array.isArray(serverData.kamar)
   ? serverData.kamar.map(function (item) {
       return {
         kode: item.nomor_kamar,
-        tipe: item.tipe || "standar",
+        tipe: item.tipe || "Standar",
+        fasilitas: item.fasilitas || "",
         harga: Number(item.harga) || 0,
         kosong: item.status === "kosong",
       };
@@ -34,28 +45,41 @@ if (dataKamar.length === 0) {
   daftarKamar.innerHTML =
     '<div class="col-12 text-center text-secondary py-4">Belum ada data kamar di database.</div>';
 } else {
+  let htmlKamar = "";
   dataKamar.forEach(function (k) {
     const status = k.kosong ? "kosong" : "terisi";
     const pesanKamar = encodeURIComponent(
       "Halo Admin, saya tertarik dengan kamar " + k.kode + ". Apakah masih tersedia?"
     );
+    const infoFasilitas = k.fasilitas
+      ? '<p class="small text-secondary mb-1 text-truncate" title="' +
+        escapeHtml(k.fasilitas) +
+        '">' +
+        escapeHtml(k.fasilitas) +
+        "</p>"
+      : "";
     const aksi = k.kosong
       ? '<a class="link-kecil" target="_blank" rel="noopener noreferrer" href="https://wa.me/' +
-        nomorWaAktif + "?text=" + pesanKamar + '">HUBUNGI VIA WHATSAPP</a>'
+        encodeURIComponent(nomorWaAktif) +
+        "?text=" +
+        pesanKamar +
+        '">HUBUNGI VIA WHATSAPP</a>'
       : '<span class="link-kecil text-secondary">SUDAH TERISI</span>';
 
-    daftarKamar.innerHTML +=
+    htmlKamar +=
       '<div class="col-6 col-lg-3 item-kamar" data-status="' + status + '">' +
         '<div class="kartu-kamar">' +
           '<span class="badge-status ' + status + '">' + status.toUpperCase() + "</span>" +
           '<div class="isi">' +
-            '<h5 class="fw-bold mb-0">KAMAR ' + k.kode + "</h5>" +
-            '<p class="small mb-1">Tipe ' + k.tipe + " · " + rupiah(k.harga) + " / bulan</p>" +
+            '<h5 class="fw-bold mb-0">KAMAR ' + escapeHtml(k.kode) + "</h5>" +
+            '<p class="small mb-1">Tipe ' + escapeHtml(k.tipe) + " · " + rupiah(k.harga) + " / bulan</p>" +
+            infoFasilitas +
             aksi +
           "</div>" +
         "</div>" +
       "</div>";
   });
+  daftarKamar.innerHTML = htmlKamar;
 }
 
 // ===== 3. Fasilitas =====
