@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keluhan - E-KOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/keluhan.css">
+</head>
+<body data-page="keluhan">
+<header></header>
+<div class="layout">
+<aside></aside>
+<main>
+<h1>Keluhan</h1>
+<p class="sub">Kelola semua keluhan fasilitas dan ubah statusnya</p>
+<section class="stats" id="stats"></section>
+<div class="filters" id="filters"></div>
+<section class="panel"><div class="head"><h2>Daftar Keluhan</h2></div><div class="scroll"><table><thead><tr><th>Kamar</th><th>Keluhan</th><th>Dibuat</th><th>Foto</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="panel" id="detail"></section>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/global.js"></script>
+<script src="js/keluhan.js"></script>
+</body>
+</html>

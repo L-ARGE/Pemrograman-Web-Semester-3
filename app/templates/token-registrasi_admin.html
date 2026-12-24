@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Registrasi - E-KOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/token-registrasi.css">
+</head>
+<body data-page="token-registrasi">
+<header></header>
+<div class="layout">
+<aside></aside>
+<main>
+<h1>Token Registrasi</h1>
+<p class="sub">Terbitkan token untuk calon penghuni yang sudah membayar</p>
+<div class="duo">
+<section class="panel"><div class="head"><h2>Buat Token Registrasi</h2></div>
+<p class="note">Buat token setelah bukti pembayaran awal calon penghuni diterima dan dinyatakan sah.</p>
+<form id="form" novalidate>
+<label class="label">Email calon penghuni<input class="field" id="email" type="email" placeholder="hadi@mail.com"></label>
+<label class="label">Kamar (hanya yang kosong)<select class="field" id="kamar"></select></label>
+<label class="label">Masa berlaku<select class="field" id="masa"><option value="3">3 hari</option><option value="7" selected>7 hari</option><option value="14">14 hari</option></select></label>
+<button class="btn acc big">Buat &amp; Kirim Token ke Email</button></form></section>
+<section class="panel"><div class="head"><h2>Pratinjau Email</h2></div><div class="mail" id="mail"></div></section></div>
+<section class="panel"><div class="head"><h2>Daftar Token</h2></div><div class="scroll"><table><thead><tr><th>Token</th><th>Email</th><th>Kamar</th><th>Dibuat</th><th>Berlaku s/d</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="panel"><div class="head"><h2>Aturan Validasi Saat Registrasi</h2></div><ul class="check"><li>Token ada dan belum terpakai.</li><li>Token belum kedaluwarsa.</li><li>Token cocok dengan email dan kamar yang dipilih.</li><li>Kamar masih berstatus Kosong.</li></ul></section>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/global.js"></script>
+<script src="js/token-registrasi.js"></script>
+</body>
+</html>
