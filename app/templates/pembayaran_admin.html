@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pembayaran - E-KOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/pembayaran.css">
+</head>
+<body data-page="pembayaran">
+<header></header>
+<div class="layout">
+<aside></aside>
+<main>
+<h1>Pembayaran</h1>
+<p class="sub">Lihat bukti, verifikasi, dan catat pembayaran tunai</p>
+<div class="filters" id="filters"></div>
+<section class="panel"><div class="head"><h2>Daftar Pembayaran</h2></div><div class="scroll"><table><thead><tr><th>Penghuni</th><th>Kamar</th><th>Bulan</th><th>Jumlah</th><th>Metode</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<div class="duo">
+<section class="panel" id="verif"></section>
+<section class="panel"><div class="head"><h2>Catat Pembayaran Tunai</h2></div>
+<form id="form" novalidate>
+<label class="label">Penghuni<select class="field" id="penghuni"></select></label>
+<label class="label">Bulan<input class="field" id="bulan" type="month" value="2026-12"></label>
+<label class="label">Jumlah diterima<input class="field" id="jumlah" type="number" min="1"></label>
+<button class="btn acc big">Simpan &amp; Terbitkan Struk</button></form>
+<h3>Pratinjau Struk</h3><div id="struk"></div>
+<button class="btn outline" id="cetak">Cetak Struk</button></section></div>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/global.js"></script>
+<script src="js/pembayaran.js"></script>
+</body>
+</html>
